@@ -7,6 +7,7 @@ import { CartService } from '../../core/services/cart.service';
 import { OrderService } from '../../core/services/order.service';
 import { ShopService } from '../../core/services/shop.service';
 import { formatEuros } from '../../core/utils/format';
+import { ContestEntriesNoteComponent } from '../contest/components/contest-entries.component';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_ATTEMPTS = 30;
@@ -20,7 +21,7 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
 @Component({
   selector: 'app-payment-success',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, ContestEntriesNoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center sm:py-24">
@@ -28,7 +29,7 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
         @switch (state()) {
           @case ('polling') {
             <div role="status">
-              <lucide-icon [img]="icLoader" [size]="26" [strokeWidth]="1.25" class="spin mx-auto mb-6 text-esper" aria-hidden="true" />
+              <span class="spin mx-auto mb-6 flex h-[26px] w-[26px] text-esper"><lucide-icon [img]="icLoader" [size]="26" [strokeWidth]="1.25" aria-hidden="true" /></span>
               <h1 class="text-2xl font-normal sm:text-3xl">Confirmation de votre paiement…</h1>
               <p class="mt-4 font-light text-ink-600">Cela ne prend généralement que quelques secondes. Merci de ne pas fermer cette page.</p>
             </div>
@@ -54,6 +55,12 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
                 {{ slogan() }}<br />
                 {{ percent() }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
               </p>
+              <!-- Rappel du jeu concours : masqué si désactivé ou sans participation -->
+              <app-contest-entries-note
+                class="mx-auto mt-5 max-w-md"
+                [count]="s.entriesCount"
+                hint="Vos numéros figurent dans l’e-mail de confirmation."
+              />
               <div class="mt-10 flex flex-wrap justify-center gap-3">
                 <a routerLink="/" class="btn-primary">Retour à l’accueil</a>
                 <a routerLink="/mes-commandes" class="btn-secondary">Suivre ma commande</a>

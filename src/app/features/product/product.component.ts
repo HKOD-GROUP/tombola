@@ -32,7 +32,7 @@ type State = 'loading' | 'ready' | 'notfound' | 'error';
 
 interface ColorOption {
   name: string;
-  hex: string;
+  hex: string | null;
   available: boolean;
 }
 
@@ -70,6 +70,7 @@ export class ProductComponent {
   private readonly setStatus = injectSsrStatusSetter();
 
   private readonly guideClose = viewChild<ElementRef<HTMLButtonElement>>('guideClose');
+  private readonly guidePanel = viewChild<ElementRef<HTMLElement>>('guidePanel');
   private readonly guideTrigger = viewChild<ElementRef<HTMLButtonElement>>('guideTrigger');
 
   readonly icCheck = Check;
@@ -270,6 +271,28 @@ export class ProductComponent {
     }
     this.guideOpen.set(false);
     this.guideTrigger()?.nativeElement.focus();
+  }
+
+  /** Tab et Maj+Tab restent dans le panneau du guide des tailles (dialogue modal). */
+  trapGuideFocus(event: KeyboardEvent): void {
+    const panel = this.guidePanel()?.nativeElement;
+    if (event.key !== 'Tab' || !panel) {
+      return;
+    }
+    const focusable = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'));
+    if (!focusable.length) {
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    const current = this.document.activeElement;
+    if (event.shiftKey && current === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && current === last) {
+      event.preventDefault();
+      first.focus();
+    }
   }
 
   private show(product: ProductDetail): void {

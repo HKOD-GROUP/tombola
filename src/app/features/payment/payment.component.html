@@ -1,5 +1,5 @@
 <div class="container-page pb-20 pt-10 sm:pb-28 sm:pt-16">
-  <ol class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-[0.1em] text-ink-400" aria-label="Étapes de la commande">
+  <ol class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-[0.1em] text-ink-500" aria-label="Étapes de la commande">
     <li>Panier</li>
     <li aria-hidden="true">—</li>
     <li>Livraison</li>
@@ -67,7 +67,7 @@
 
         <section aria-labelledby="titre-paiement">
           <h2 id="titre-paiement" class="mb-6 flex items-center gap-2.5 text-xs font-medium uppercase tracking-label">
-            <lucide-icon [img]="icLock" [size]="15" [strokeWidth]="1.5" class="text-esper" aria-hidden="true" /> Paiement sécurisé
+            <span class="flex text-esper"><lucide-icon [img]="icLock" [size]="15" [strokeWidth]="1.5" aria-hidden="true" /></span> Paiement sécurisé
           </h2>
 
           @if (state() === 'failed') {
@@ -100,7 +100,7 @@
 
             <button type="button" class="btn-primary mt-8 w-full !min-h-[56px] !text-[13px]" [disabled]="!fieldsReady() || paying() || state() !== 'ready'" (click)="confirm()">
               @if (paying()) {
-                <lucide-icon [img]="icLoader" [size]="17" class="spin" aria-hidden="true" /> Paiement en cours…
+                <span class="spin flex"><lucide-icon [img]="icLoader" [size]="17" aria-hidden="true" /></span> Paiement en cours…
               } @else {
                 <lucide-icon [img]="icLock" [size]="16" [strokeWidth]="1.5" aria-hidden="true" /> Payer {{ session() ? formatEuros(session()!.amountCents) : '' }}
               }
@@ -110,7 +110,7 @@
               <app-payment-logos />
             </div>
             <p class="mt-4 flex items-start gap-2.5 text-xs font-light leading-5 text-ink-500">
-              <lucide-icon [img]="icShield" [size]="15" [strokeWidth]="1.5" class="mt-0.5 shrink-0" aria-hidden="true" />
+              <span class="mt-0.5 flex shrink-0"><lucide-icon [img]="icShield" [size]="15" [strokeWidth]="1.5" aria-hidden="true" /></span>
               Connexion chiffrée. Vos coordonnées bancaires ne transitent pas par nos serveurs et ne sont jamais conservées.
               Votre banque peut vous demander une confirmation (3-D Secure).
             </p>

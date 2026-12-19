@@ -32,6 +32,22 @@ export const ADMIN_ROUTES: Routes = [
       { path: 'commandes/:id', loadComponent: () => import('./order-detail.component').then((m) => m.AdminOrderDetailComponent) },
       { path: 'promotions', loadComponent: () => import('./promotions.component').then((m) => m.AdminPromotionsComponent) },
       {
+        path: 'concours',
+        loadComponent: () => import('./contest-shell.component').then((m) => m.AdminContestShellComponent),
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: () => import('./contest-settings.component').then((m) => m.AdminContestSettingsComponent),
+          },
+          { path: 'lots', loadComponent: () => import('./contest-prizes.component').then((m) => m.AdminContestPrizesComponent) },
+          { path: 'participations', loadComponent: () => import('./contest-entries.component').then((m) => m.AdminContestEntriesComponent) },
+          { path: 'tirage', loadComponent: () => import('./contest-draw.component').then((m) => m.AdminContestDrawComponent) },
+          { path: '**', redirectTo: '' },
+        ],
+      },
+      {
         path: 'contenus',
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages.component').then((m) => m.AdminPagesComponent),

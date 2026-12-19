@@ -2,7 +2,7 @@ import { APP_BASE_HREF } from '@angular/common';
 import { CommonEngine } from '@angular/ssr';
 import compression from 'compression';
 import express, { Request, Response } from 'express';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import bootstrap from './src/main.server';
@@ -34,10 +34,11 @@ const CACHEABLE_PATTERNS: readonly RegExp[] = [
  * concours (depend de `contestEnabled`).
  */
 const SSR_UNCACHED_PATTERNS: readonly RegExp[] = [
+  /^\/collection$/,
   /^\/(homme|femme|enfant)(\/[a-z0-9-]+)?$/,
   /^\/produit\/[a-z0-9-]+$/,
   /^\/recherche$/,
-  /^\/jeu-concours$/,
+  /^\/jeu-concours(\/reglement)?$/,
 ];
 
 /** Routes connues de l'application : tout le reste est servi en 404. */
@@ -88,6 +89,7 @@ const SITE_URL = environment.siteUrl.replace(/\/+$/, '');
 
 const SITEMAP_PAGES: readonly { path: string; changefreq: string; priority: string }[] = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
+  { path: '/collection', changefreq: 'daily', priority: '0.9' },
   { path: '/homme', changefreq: 'daily', priority: '0.9' },
   { path: '/femme', changefreq: 'daily', priority: '0.9' },
   { path: '/enfant', changefreq: 'daily', priority: '0.9' },
@@ -101,7 +103,7 @@ const SITEMAP_PAGES: readonly { path: string; changefreq: string; priority: stri
 ];
 
 /** Derniere modification editoriale des pages (a mettre a jour a la main). */
-const SITEMAP_LASTMOD = '2026-12-17';
+const SITEMAP_LASTMOD = '2026-12-19';
 
 const SITEMAP_XML =
   `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -137,6 +139,15 @@ export function app(): express.Express {
   const csrShellPath = ['index.csr.html', 'index.html']
     .map((name) => join(browserDistFolder, name))
     .find((p) => existsSync(p));
+
+  // La coquille CSR reprend les balises d'accueil de `index.html` : on la sert
+  // en `noindex`, sans canonical ni og:url (panier, commande, paiement, suivi, back-office).
+  const csrShellHtml = csrShellPath
+    ? readFileSync(csrShellPath, 'utf8')
+        .replace(/<meta name="robots"[^>]*>/, '<meta name="robots" content="noindex, nofollow">')
+        .replace(/\s*<link rel="canonical"[^>]*>/, '')
+        .replace(/\s*<meta property="og:url"[^>]*>/, '')
+    : null;
 
   const commonEngine = new CommonEngine();
   const htmlCache = new HtmlCache();
@@ -179,10 +190,12 @@ export function app(): express.Express {
     const { protocol, originalUrl, baseUrl, headers } = req;
     const path = cleanPath(originalUrl);
 
-    if (csrShellPath && matchesAny(path, CSR_ONLY_PATTERNS)) {
+    if (csrShellHtml && matchesAny(path, CSR_ONLY_PATTERNS)) {
       res.setHeader('Cache-Control', 'no-store');
       res.setHeader('X-Ssr-Cache', 'BYPASS');
-      res.sendFile(csrShellPath);
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(csrShellHtml);
       return;
     }
 
@@ -214,6 +227,12 @@ export function app(): express.Express {
         ],
       })
       .then((html) => {
+        // Page refusée par une garde (concours désactivé) : vraie redirection plutôt que l'accueil servi sous une autre URL.
+        if (ssrStatus.location) {
+          res.setHeader('Cache-Control', 'no-store');
+          res.redirect(ssrStatus.code === 301 ? 301 : 302, ssrStatus.location);
+          return;
+        }
         if (cacheable && ssrStatus.code === 200) {
           htmlCache.set(path, html);
           res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');

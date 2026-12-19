@@ -48,12 +48,11 @@ function csv(value: string | null): string[] {
   template: `
     <section [attr.aria-label]="label()" [attr.aria-busy]="loading()">
       <!-- Barre d'outils -->
-      <div class="flex min-h-[48px] items-center justify-between gap-4 border-y border-line">
-        <div class="flex items-center gap-5">
+      <div class="flex flex-wrap items-center gap-x-5 border-y border-line py-2">
           @if (hasFacets()) {
             <button
               type="button"
-              class="-ml-1 inline-flex h-12 items-center gap-2.5 px-1 text-xs font-medium uppercase tracking-label text-ink transition-colors duration-200 hover:text-esper"
+              class="-ml-1 inline-flex h-12 shrink-0 items-center gap-2.5 px-1 text-xs font-medium uppercase tracking-label text-ink transition-colors duration-200 hover:text-esper"
               [attr.aria-expanded]="panelOpen()"
               aria-controls="filtres-liste"
               (click)="panelOpen.set(!panelOpen())"
@@ -65,19 +64,18 @@ function csv(value: string | null): string[] {
               }
             </button>
           }
-          <p class="text-xs uppercase tracking-[0.1em] text-ink-500" role="status">
+          <p class="order-last w-full pb-1 pt-2 text-xs uppercase tracking-[0.1em] text-ink-500 sm:order-none sm:w-auto sm:p-0" role="status">
             @if (page(); as p) {
               {{ plural(p.totalItems, 'article') }}
             } @else if (!error()) {
               Chargement…
             }
           </p>
-        </div>
-        <label class="flex items-center gap-2 text-xs uppercase tracking-[0.1em] text-ink-500">
+        <label class="ml-auto flex min-w-0 items-center gap-3 text-xs uppercase tracking-[0.1em] text-ink-500">
           <span class="hidden sm:inline">Trier par</span>
           <span class="sr-only sm:hidden">Trier par</span>
           <select
-            class="input !w-auto text-sm"
+            class="input !w-auto min-w-0 max-w-[12rem] text-sm"
             [value]="sortSlug()"
             (change)="setSort($any($event.target).value)"
           >
@@ -128,7 +126,7 @@ function csv(value: string | null): string[] {
                       [class]="isColor(color.name) ? 'border-ink' : 'border-ink-300 hover:border-ink'"
                       [attr.aria-current]="isColor(color.name) ? 'true' : null"
                     >
-                      <span class="h-4 w-4 rounded-full border border-ink-200" [style.background-color]="color.hex" aria-hidden="true"></span>
+                      <span class="h-4 w-4 rounded-full border border-ink-300" [class.swatch-none]="!color.hex" [style.background-color]="color.hex || null" aria-hidden="true"></span>
                       {{ color.name }}
                     </a>
                   </li>

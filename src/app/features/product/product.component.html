@@ -101,7 +101,7 @@
               <span [class.text-esper]="onSale()">{{ formatEuros(p.priceCents, true) }}</span>
               @if (onSale()) {
                 <span class="sr-only">au lieu de</span>
-                <s class="ml-2.5 text-base text-ink-400">{{ formatEuros(p.compareAtPriceCents, true) }}</s>
+                <s class="ml-2.5 text-base text-ink-500">{{ formatEuros(p.compareAtPriceCents, true) }}</s>
               }
             </p>
 
@@ -124,7 +124,7 @@
                           [attr.title]="color.name"
                           (click)="selectColor(color.name)"
                         >
-                          <span class="h-7 w-7 rounded-full border border-ink-200" [style.background-color]="color.hex" [class.opacity-40]="!color.available"></span>
+                          <span class="h-7 w-7 rounded-full border border-ink-300" [class.swatch-none]="!color.hex" [style.background-color]="color.hex || null" [class.opacity-40]="!color.available"></span>
                           @if (!color.available) {
                             <span class="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink-500" aria-hidden="true"></span>
                           }
@@ -245,8 +245,8 @@
       <!-- Guide des tailles : panneau latéral -->
       @if (guideOpen()) {
         <div class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="guide-titre">
-          <div class="absolute inset-0 animate-fade-in bg-ink/40" (click)="closeGuide()"></div>
-          <aside class="absolute inset-y-0 right-0 flex w-full max-w-md animate-fade-in flex-col bg-white shadow-lift">
+          <div class="absolute inset-0 animate-fade-in bg-ink/40" aria-hidden="true" (click)="closeGuide()"></div>
+          <aside #guidePanel class="absolute inset-y-0 right-0 flex w-full max-w-md animate-fade-in flex-col bg-white shadow-lift" (keydown)="trapGuideFocus($event)">
             <div class="flex h-14 shrink-0 items-center justify-between border-b border-line pl-6 pr-2.5 md:h-[68px]">
               <h2 id="guide-titre" class="text-xs font-medium uppercase tracking-label">Guide des tailles</h2>
               <button #guideClose type="button" class="icon-btn" aria-label="Fermer le guide des tailles" (click)="closeGuide()">

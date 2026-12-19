@@ -111,6 +111,9 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
 
           <ul class="border-t border-line pt-6">
             <li>
+              <a routerLink="/collection" class="block py-2.5 text-sm uppercase tracking-label text-ink no-underline hover:text-esper">Toute la collection</a>
+            </li>
+            <li>
               <a routerLink="/notre-histoire" class="block py-2.5 text-sm uppercase tracking-label text-ink no-underline hover:text-esper">Notre histoire</a>
             </li>
             <li>

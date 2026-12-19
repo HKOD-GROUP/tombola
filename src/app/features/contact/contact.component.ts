@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, ElementRef } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Check, Loader2, LucideAngularModule } from 'lucide-angular';
 
@@ -57,6 +57,8 @@ export class ContactComponent {
     return `tel:${phone.replace(/[^\d+]/g, '')}`;
   }
 
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
   invalid(name: 'name' | 'email' | 'subject' | 'message'): boolean {
     const control = this.form.controls[name];
     return control.invalid && control.touched;
@@ -68,6 +70,8 @@ export class ContactComponent {
     }
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      // Le focus va sur le premier champ en erreur (clavier, lecteur d'écran).
+      setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.ng-invalid[formControlName]')?.focus());
       return;
     }
     const value = this.form.getRawValue();

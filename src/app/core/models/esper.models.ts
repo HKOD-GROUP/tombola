@@ -66,7 +66,8 @@ export type PromotionType = 'PERCENT' | 'FIXED';
 
 export interface ColorSwatch {
   name: string;
-  hex: string;
+  /** Code hexadécimal ; `null` si la couleur n'en a pas (rendu neutre, classe `.swatch-none`). */
+  hex: string | null;
 }
 
 /* ========================================================================
@@ -131,14 +132,14 @@ export interface ProductVariantView {
   /** Libellé libre : « S », « 38 », « 6 ans », « TU ». */
   size: string;
   colorName: string;
-  colorHex: string;
+  colorHex: string | null;
   available: boolean;
   lowStock: boolean;
 }
 
 /** `GET /public/products/{slug}` */
 export interface ProductDetail extends ProductCard {
-  description: string;
+  description: string | null;
   sizeGuide?: string | null;
   images: string[];
   variants: ProductVariantView[];
@@ -206,6 +207,8 @@ export interface CartQuote {
   promo?: { code: string; label: string } | null;
   /** Code d'erreur `ESPER_PROMO_*`. */
   promoError?: string | null;
+  /** Participations au jeu concours que donnerait cette commande ; 0 ou absent si le concours n'attribue rien. */
+  contestEntries?: number | null;
 }
 
 export interface CheckoutCustomer {
@@ -262,6 +265,8 @@ export interface OrderStatusResponse {
   /** E-mail masqué (`m***@example.com`). */
   email?: string | null;
   paidAt?: string | null;
+  /** Nombre de participations au jeu concours attribuées à la commande (section 12). */
+  entriesCount?: number | null;
 }
 
 export interface OrderViewLine {
@@ -285,6 +290,8 @@ export interface OrderView {
   trackingNumber?: string | null;
   carrier?: string | null;
   lines: OrderViewLine[];
+  /** Participations au jeu concours attribuées à la commande (section 12). */
+  entries?: OrderEntry[] | null;
 }
 
 /** `GET /public/orders/me?token=` */
@@ -315,6 +322,50 @@ export interface ContactRequest {
   email: string;
   subject: string;
   message: string;
+}
+
+/* ========================================================================
+   Jeu concours, partie publique (section 12)
+   ======================================================================== */
+
+/** Statut public calculé par le back. */
+export type ContestStatus = 'UPCOMING' | 'OPEN' | 'CLOSED' | 'DRAWN';
+export type ContestEntryStatus = 'ACTIVE' | 'CANCELLED';
+
+/** Participation d'une commande : numéro `ESP-T-000001`. */
+export interface OrderEntry {
+  ticketNumber: string;
+  status: ContestEntryStatus;
+}
+
+export interface PublicContestPrize {
+  id: string;
+  rank: number;
+  title: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  valueCents?: number | null;
+  /** Numéro gagnant, présent seulement quand les gagnants sont publiés. */
+  winningTicket?: string | null;
+}
+
+/** `GET /public/contest` (404 `ESPER_CONTEST_DISABLED` si le concours est désactivé). */
+export interface PublicContest {
+  title: string;
+  teaser?: string | null;
+  /** Markdown. */
+  description?: string | null;
+  /** Règlement, en Markdown. */
+  rulesBody?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  drawAt?: string | null;
+  status: ContestStatus;
+  /** Barème : une participation par tranche de `centsPerEntry` d'articles, remises déduites, hors livraison. */
+  centsPerEntry: number;
+  organizerName?: string | null;
+  bailiffName?: string | null;
+  prizes: PublicContestPrize[];
 }
 
 /* ========================================================================
@@ -615,4 +666,100 @@ export interface AdminStats {
   unhandledMessages: number;
   daily: AdminDailyStat[];
   lowStock: AdminStockItem[];
+}
+
+/* ---------- Back-office : jeu-concours (`/admin-console/contest`, contrat §12) ---------- */
+
+export type AdminContestEntryStatus = 'ACTIVE' | 'CANCELLED';
+
+/** `PUT /contest` : remplacement complet des réglages du concours. */
+export interface AdminContestInput {
+  enabled: boolean;
+  title: string;
+  teaser?: string | null;
+  /** Markdown. */
+  description?: string | null;
+  /** Règlement, Markdown. */
+  rulesBody?: string | null;
+  startsAt?: string | null;
+  endsAt?: string | null;
+  drawAt?: string | null;
+  /** Barème : une participation par tranche de `centsPerEntry` (sous-total moins remises, hors port). */
+  centsPerEntry: number;
+  organizerName?: string | null;
+  bailiffName?: string | null;
+  publishWinners: boolean;
+}
+
+/** `GET /contest` (DTO réel `EsperContestResponse`, à plat) : réglages, statut calculé et compteurs. */
+export interface AdminContest extends AdminContestInput {
+  status?: 'UPCOMING' | 'OPEN' | 'CLOSED' | 'DRAWN';
+  /** Renseigné une fois le concours clos (modifiable seulement par `close` / `reopen`). */
+  closedAt?: string | null;
+  activeEntries: number;
+  cancelledEntries: number;
+  participants: number;
+}
+
+/** `POST /contest/prizes`, `PUT /contest/prizes/{id}` (`rank` facultatif côté back : placé en dernier à la création). */
+export interface AdminContestPrizeInput {
+  rank?: number | null;
+  title: string;
+  description?: string | null;
+  imageUrl?: string | null;
+  valueCents?: number | null;
+}
+
+/** Participation gagnante d'un lot (DTO réel `EsperContestPrizeResponse.Winner`). */
+export interface AdminContestWinner {
+  entryId: string;
+  ticketNumber: string;
+  status: AdminContestEntryStatus;
+  orderId?: string | null;
+  orderReference?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  email?: string | null;
+  phone?: string | null;
+}
+
+export interface AdminContestPrize extends AdminContestPrizeInput {
+  id: string;
+  rank: number;
+  /** Numéro de participation gagnant (`ESP-T-000001`), saisi après le tirage. */
+  winningTicket?: string | null;
+  winnerSetAt?: string | null;
+  winner?: AdminContestWinner | null;
+}
+
+/** `GET /contest/entries` (DTO réel `EsperContestEntryResponse`). */
+export interface AdminContestEntry {
+  id: string;
+  ticketNumber: string;
+  status: AdminContestEntryStatus;
+  orderId?: string | null;
+  orderReference?: string | null;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  createdAt?: string | null;
+  cancelledAt?: string | null;
+  cancelReason?: string | null;
+}
+
+export interface AdminContestEntryQuery {
+  q?: string | null;
+  status?: AdminContestEntryStatus | null;
+  page?: number;
+  pageSize?: number;
+}
+
+/** `GET /contest/exports` : export CSV des participations actives remis au commissaire de justice. */
+export interface AdminContestExport {
+  id: string;
+  createdAt?: string | null;
+  filename?: string | null;
+  entriesCount?: number | null;
+  /** Empreinte SHA-256 du fichier, en hexadécimal. */
+  sha256: string;
 }

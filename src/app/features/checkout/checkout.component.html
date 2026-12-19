@@ -1,5 +1,5 @@
 <div class="container-page pb-20 pt-10 sm:pb-28 sm:pt-16">
-  <ol class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-[0.1em] text-ink-400" aria-label="Étapes de la commande">
+  <ol class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs uppercase tracking-[0.1em] text-ink-500" aria-label="Étapes de la commande">
     <li><a routerLink="/panier" class="text-ink-500 no-underline hover:text-ink">Panier</a></li>
     <li aria-hidden="true">—</li>
     <li class="text-ink" aria-current="step">Livraison</li>
@@ -77,7 +77,7 @@
               }
             </div>
             <div class="sm:col-span-2">
-              <label class="label" for="line2">Complément d’adresse <span class="normal-case tracking-normal text-ink-400">(facultatif)</span></label>
+              <label class="label" for="line2">Complément d’adresse <span class="normal-case tracking-normal text-ink-500">(facultatif)</span></label>
               <input id="line2" class="input" formControlName="line2" autocomplete="address-line2" placeholder="Bâtiment, étage, interphone…" />
               @if (serverError('line2')) {
                 <p class="field-error">{{ serverError('line2') }}</p>

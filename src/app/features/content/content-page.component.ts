@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { ContentPage } from '../../core/models/esper.models';
 import { ContentService } from '../../core/services/content.service';
+import { SeoConfig, SeoService } from '../../core/services/seo.service';
 import { formatDateLong } from '../../core/utils/format';
 import { MarkdownComponent } from '../../shared/components/markdown.component';
 
@@ -60,6 +61,8 @@ export class ContentPageComponent {
   readonly loaded = signal(false);
 
   constructor() {
+    const seo = inject(SeoService);
+    const routeSeo = (this.data as { seo?: SeoConfig }).seo;
     const slug = this.data.contentSlug;
     if (!slug) {
       this.loaded.set(true);
@@ -70,6 +73,10 @@ export class ContentPageComponent {
       .subscribe((page) => {
         this.page.set(page);
         this.loaded.set(true);
+        // Page pas encore rédigée : on ne propose pas un contenu vide à l'indexation.
+        if (!page?.body && routeSeo) {
+          seo.apply({ ...routeSeo, noindex: true });
+        }
       });
   }
 

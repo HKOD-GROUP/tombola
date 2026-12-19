@@ -13,6 +13,7 @@ import {
   Shirt,
   ShoppingCart,
   Tags,
+  Trophy,
 } from 'lucide-angular';
 
 import { AdminAuthService } from '../../core/services/admin-auth.service';
@@ -98,6 +99,7 @@ export class AdminShellComponent {
     { path: '/admin/categories', label: 'Catégories', icon: Tags, exact: false },
     { path: '/admin/stock', label: 'Stock', icon: Boxes, exact: false },
     { path: '/admin/promotions', label: 'Promotions', icon: BadgePercent, exact: false },
+    { path: '/admin/concours', label: 'Concours', icon: Trophy, exact: false },
     { path: '/admin/contenus', label: 'Contenus', icon: FileText, exact: false },
     { path: '/admin/messages', label: 'Messages', icon: Mail, exact: false },
     { path: '/admin/reglages', label: 'Réglages', icon: Settings, exact: false },

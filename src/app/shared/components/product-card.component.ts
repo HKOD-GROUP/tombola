@@ -41,17 +41,17 @@ import { VisualComponent } from './visual.component';
       <div class="pt-3.5">
         <p class="text-[11px] uppercase tracking-[0.12em] text-ink-500">{{ p.categoryName }}</p>
         <h3 class="mt-1 text-base font-normal leading-snug text-ink">{{ p.name }}</h3>
-        <p class="mt-1 text-sm" [class.text-ink-400]="p.soldOut">
+        <p class="mt-1 text-sm" [class.text-ink-500]="p.soldOut">
           <span [class.text-esper]="onSale()">{{ price() }}</span>
           @if (onSale()) {
             <span class="sr-only">au lieu de</span>
-            <s class="ml-2 text-ink-400">{{ compareAt() }}</s>
+            <s class="ml-2 text-ink-500">{{ compareAt() }}</s>
           }
         </p>
         @if (colors().length > 1) {
           <ul class="mt-2.5 flex flex-wrap gap-1.5" [attr.aria-label]="colors().length + ' couleurs'">
             @for (color of colors().slice(0, 6); track color.name) {
-              <li class="h-3 w-3 rounded-full border border-ink-200" [style.background-color]="color.hex" [attr.title]="color.name">
+              <li class="h-3 w-3 rounded-full border border-ink-300" [class.swatch-none]="!color.hex" [style.background-color]="color.hex || null" [attr.title]="color.name">
                 <span class="sr-only">{{ color.name }}</span>
               </li>
             }

@@ -1,8 +1,8 @@
 <div class="container-page pb-20 pt-14 sm:pb-28 sm:pt-24">
   <header class="max-w-2xl">
     <p class="eyebrow !text-esper">Nous contacter</p>
-    <h1 class="display mt-5">Une question ? Écrivez-nous.</h1>
-    <p class="lead mt-6">Commande, taille, livraison ou simple curiosité : nous vous répondons par e-mail.</p>
+    <h1 class="display mt-5">Une question&nbsp;? Écrivez-nous.</h1>
+    <p class="lead mt-6">Commande, taille, livraison ou simple curiosité&nbsp;: nous vous répondons par e-mail.</p>
   </header>
 
   <div class="mt-14 grid gap-14 lg:mt-20 lg:grid-cols-[1fr_1.5fr] lg:gap-20">
@@ -128,7 +128,7 @@
           <div class="sm:col-span-2">
             <button type="submit" class="btn-primary w-full sm:w-auto" [disabled]="sending()">
               @if (sending()) {
-                <lucide-icon [img]="icLoader" [size]="16" class="spin" aria-hidden="true" />
+                <span class="spin flex"><lucide-icon [img]="icLoader" [size]="16" aria-hidden="true" /></span>
                 Envoi en cours
               } @else {
                 Envoyer le message

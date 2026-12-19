@@ -50,6 +50,15 @@ export const routes: Routes = [
      dépend de l'API, le composant appelle `SeoService` lui-même.
      `server.ts` sert /panier, /commande, /paiement, /mes-commandes en CSR seul.
      ====================================================================== */
+  {
+    path: 'collection',
+    loadComponent: () => import('./features/catalog/collection.component').then((m) => m.CollectionComponent),
+    data: seo({
+      title: 'Toute la collection | ESPER',
+      description:
+        'Toute la collection ESPER pour homme, femme et enfant : des pièces premium, modernes et intemporelles. 10 % du chiffre d’affaires reversés à des associations.',
+    }),
+  },
   universePage('MEN', 'Homme'),
   universePage('WOMEN', 'Femme'),
   universePage('KIDS', 'Enfant'),
@@ -125,12 +134,16 @@ export const routes: Routes = [
   contentPage('confidentialite', 'Politique de confidentialité', 'Comment vos données personnelles sont utilisées et protégées.'),
 
   {
-    // Phase 2 : page d'attente, seulement si `contestEnabled` ; sinon retour à l'accueil.
-    // Le reste du code concours (ancien site Tombola) vit dans `features/contest/`, hors routes.
+    // Jeu concours (contrat, section 12) : seulement si activé, sinon retour à l'accueil (302 en SSR).
+    // Pas de `data.seo` : titre et description dépendent de l'API, les composants appellent `SeoService`.
     path: 'jeu-concours',
     canActivate: [contestEnabledGuard],
-    loadComponent: () => import('./features/contest/contest-teaser.component').then((m) => m.ContestTeaserComponent),
-    data: seo({ title: 'Jeu concours | ESPER', description: 'Jeu concours de lancement ESPER.', noindex: true }),
+    loadComponent: () => import('./features/contest/contest-page.component').then((m) => m.ContestPageComponent),
+  },
+  {
+    path: 'jeu-concours/reglement',
+    canActivate: [contestEnabledGuard],
+    loadComponent: () => import('./features/contest/contest-rules.component').then((m) => m.ContestRulesComponent),
   },
   {
     path: 'admin',

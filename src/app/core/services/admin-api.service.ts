@@ -5,6 +5,13 @@ import { Observable } from 'rxjs';
 import {
   AdminCategory,
   AdminCategoryInput,
+  AdminContest,
+  AdminContestEntry,
+  AdminContestEntryQuery,
+  AdminContestExport,
+  AdminContestInput,
+  AdminContestPrize,
+  AdminContestPrizeInput,
   AdminDeleteProductResult,
   AdminMessageQuery,
   AdminOrder,
@@ -185,6 +192,67 @@ export class AdminApiService {
 
   updateSettings(body: AdminSettings): Observable<AdminSettings> {
     return this.http.put<AdminSettings>(`${ADMIN_API}/settings`, body);
+  }
+
+  /* ---------- Jeu-concours ---------- */
+
+  contest(): Observable<AdminContest> {
+    return this.http.get<AdminContest>(`${ADMIN_API}/contest`);
+  }
+
+  updateContest(body: AdminContestInput): Observable<AdminContest | null> {
+    return this.http.put<AdminContest | null>(`${ADMIN_API}/contest`, body);
+  }
+
+  contestPrizes(): Observable<AdminContestPrize[]> {
+    return this.http.get<AdminContestPrize[]>(`${ADMIN_API}/contest/prizes`);
+  }
+
+  createContestPrize(body: AdminContestPrizeInput): Observable<AdminContestPrize> {
+    return this.http.post<AdminContestPrize>(`${ADMIN_API}/contest/prizes`, body);
+  }
+
+  updateContestPrize(prizeId: string, body: AdminContestPrizeInput): Observable<AdminContestPrize> {
+    return this.http.put<AdminContestPrize>(`${ADMIN_API}/contest/prizes/${id(prizeId)}`, body);
+  }
+
+  deleteContestPrize(prizeId: string): Observable<unknown> {
+    return this.http.delete(`${ADMIN_API}/contest/prizes/${id(prizeId)}`);
+  }
+
+  /** Numéro gagnant d'un lot ; `null` l'efface. Le back refuse un numéro qui n'est pas une participation active. */
+  setContestWinner(prizeId: string, ticketNumber: string | null): Observable<AdminContestPrize | null> {
+    return this.http.put<AdminContestPrize | null>(`${ADMIN_API}/contest/prizes/${id(prizeId)}/winner`, { ticketNumber });
+  }
+
+  contestEntries(query: AdminContestEntryQuery): Observable<Page<AdminContestEntry>> {
+    return this.http.get<Page<AdminContestEntry>>(`${ADMIN_API}/contest/entries`, { params: params(query) });
+  }
+
+  cancelContestEntry(entryId: string, reason: string): Observable<unknown> {
+    return this.http.post(`${ADMIN_API}/contest/entries/${id(entryId)}/cancel`, { reason });
+  }
+
+  /** Clôture : plus aucune participation n'est attribuée. */
+  closeContest(): Observable<unknown> {
+    return this.http.post(`${ADMIN_API}/contest/close`, {});
+  }
+
+  reopenContest(): Observable<unknown> {
+    return this.http.post(`${ADMIN_API}/contest/reopen`, {});
+  }
+
+  /** Génère un export ; la réponse (fiche JSON ou CSV selon le back) est lue comme un Blob. */
+  createContestExport(): Observable<HttpResponse<Blob>> {
+    return this.http.post(`${ADMIN_API}/contest/exports`, {}, { responseType: 'blob', observe: 'response' });
+  }
+
+  contestExports(): Observable<AdminContestExport[]> {
+    return this.http.get<AdminContestExport[]>(`${ADMIN_API}/contest/exports`);
+  }
+
+  downloadContestExport(exportId: string): Observable<HttpResponse<Blob>> {
+    return this.http.get(`${ADMIN_API}/contest/exports/${id(exportId)}/download`, { responseType: 'blob', observe: 'response' });
   }
 }
 

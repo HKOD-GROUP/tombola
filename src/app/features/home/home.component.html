@@ -1,7 +1,7 @@
 <!-- 1. Visuel de campagne -->
 <section class="relative" aria-labelledby="accueil-titre">
   <app-visual
-    class="h-[76svh] min-h-[480px] md:h-[84svh] md:max-h-[920px]"
+    class="h-[76svh] min-h-[480px] md:h-[84svh] md:max-h-[920px] [&>div]:justify-start [&>div]:pt-[14svh] md:[&>div]:justify-center md:[&>div]:pt-0"
     [ratio]="null"
     [src]="shop().heroImageUrl"
     alt=""
@@ -22,7 +22,7 @@
           {{ shop().heroSubtitle }}
         </p>
       }
-      <a routerLink="/" fragment="univers" class="mt-8 animate-fade-up [animation-delay:240ms]" [class]="hasHeroImage() ? 'btn-light' : 'btn-primary'">
+      <a routerLink="/collection" class="mt-8 animate-fade-up [animation-delay:240ms]" [class]="hasHeroImage() ? 'btn-light' : 'btn-primary'">
         Voir la collection
       </a>
     </div>

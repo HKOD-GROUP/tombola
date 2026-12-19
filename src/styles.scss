@@ -178,6 +178,11 @@
   /* « Épuisé ». */
   .badge-soldout { @apply badge bg-ink-100 text-ink-500; }
 
+  /* Pastille de couleur sans code hexadécimal : rendu neutre hachuré (ni blanc, ni vide). */
+  .swatch-none {
+    background: repeating-linear-gradient(135deg, theme('colors.ink.100') 0 3px, theme('colors.ink.300') 3px 4px);
+  }
+
   .pill-go { @apply inline-flex items-center gap-1.5 bg-esper-50 px-2 py-1 text-xs font-medium leading-4 text-esper; }
 
   /* ---------- Alertes ---------- */
@@ -190,7 +195,10 @@
   .page-head { @apply border-b border-line bg-white; }
 
   /* ---------- Texte long (pages de contenu, Markdown) ---------- */
-  .prose-legal { @apply max-w-prose text-base font-light leading-[1.8] text-ink-700; }
+  .prose-legal { @apply max-w-prose text-base font-light leading-[1.8] text-ink-700; overflow-wrap: anywhere; }
+  .prose-legal table { @apply mb-5 block max-w-full overflow-x-auto text-sm; }
+  .prose-legal pre { @apply mb-5 max-w-full overflow-x-auto; }
+  .prose-legal img { @apply h-auto max-w-full; }
   .prose-legal h2 { @apply mb-3 mt-12 text-xl font-medium sm:text-2xl; }
   .prose-legal h3 { @apply mb-2 mt-8 text-lg font-medium; }
   .prose-legal h4 { @apply mb-2 mt-6 text-base font-medium text-ink; }

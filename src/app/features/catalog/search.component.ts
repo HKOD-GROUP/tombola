@@ -18,7 +18,7 @@ const MIN_LENGTH = 2;
         <h1 class="text-center text-3xl font-normal sm:text-4xl">Rechercher</h1>
         <form class="mt-8" role="search" (submit)="submit($event)">
           <label for="recherche-q" class="sr-only">Rechercher un article</label>
-          <div class="flex items-center border-b border-ink">
+          <div class="flex items-center border-b border-ink transition-shadow duration-200 focus-within:border-esper focus-within:shadow-[0_1px_0_0_#025532]">
             <input
               #field
               id="recherche-q"

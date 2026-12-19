@@ -17,6 +17,8 @@ export const REQUEST_COOKIES = new InjectionToken<string | null>('REQUEST_COOKIE
  */
 export interface SsrResponseStatus {
   code: number;
+  /** Cible d'une redirection HTTP (avec `code` 302) : page refusée par une garde, ex. concours désactivé. */
+  location?: string;
 }
 
 export const SSR_RESPONSE_STATUS = new InjectionToken<SsrResponseStatus>('SSR_RESPONSE_STATUS');

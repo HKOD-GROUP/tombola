@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideAngularModule, TriangleAlert } from 'lucide-angular';
 
 import { AdminSettings } from '../../core/models/esper.models';
 import { AdminApiService } from '../../core/services/admin-api.service';
 import { EMAIL_PATTERN } from '../../core/utils/validators';
 import { adminError, centsToEurosInput, eurosToCents, eurosValidator, integerValidator, urlValidator } from './admin-ui';
-import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { FieldErrorComponent } from './field-error.component';
 import { ImageFieldComponent } from './image-field.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
@@ -17,7 +15,7 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ImageFieldComponent, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, FieldErrorComponent, ImageFieldComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="mb-1">Réglages</h1>
@@ -146,29 +144,6 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
           </div>
         </section>
 
-        <section class="card p-5" [class.!border-flame-500]="form.controls.contestEnabled.value">
-          <h2 class="mb-3">Jeu-concours</h2>
-          <div class="mb-4 flex gap-3 border border-flame-100 bg-flame-50 px-4 py-3 text-sm text-flame-700" role="note">
-            <span class="mt-0.5 shrink-0"><lucide-icon [img]="icWarn" [size]="18" aria-hidden="true" /></span>
-            <p>
-              <strong class="font-medium">Ne pas activer avant validation juridique.</strong>
-              Le jeu-concours relève d’une phase ultérieure : règlement, lots et dates doivent être validés avant toute mise en ligne.
-              Activé, cet interrupteur affiche le bloc d’annonce sur la page d’accueil.
-            </p>
-          </div>
-          <label class="flex items-start gap-2.5 text-sm">
-            <input type="checkbox" class="checkbox" [checked]="form.controls.contestEnabled.value" (click)="toggleContest($event)" />
-            <span>Afficher l’annonce du jeu-concours sur l’accueil
-              <span class="block text-xs text-ink-500">{{ form.controls.contestEnabled.value ? 'Activé — visible après enregistrement.' : 'Désactivé (réglage recommandé).' }}</span>
-            </span>
-          </label>
-          <div class="mt-4">
-            <label class="label" for="contestTeaser">Texte d’annonce</label>
-            <textarea id="contestTeaser" class="input" formControlName="contestTeaser"></textarea>
-            <app-field-error [control]="form.controls.contestTeaser" />
-          </div>
-        </section>
-
         <div class="sticky bottom-0 z-10 -mx-4 border-t border-line bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:border">
           @if (error()) {
             <p class="alert-error mb-3" role="alert">{{ error() }}</p>
@@ -185,24 +160,11 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
         </div>
       </form>
     }
-
-    <app-confirm-dialog
-      [open]="confirmContest()"
-      title="Activer le jeu-concours ?"
-      confirmLabel="Activer quand même"
-      (confirm)="enableContest()"
-      (cancel)="confirmContest.set(false)"
-    >
-      L’annonce du jeu-concours deviendra visible sur la page d’accueil dès l’enregistrement des réglages.
-      <strong class="font-medium">Ne l’activez pas avant la validation juridique</strong> du règlement, des lots et des dates.
-    </app-confirm-dialog>
   `,
 })
 export class AdminSettingsComponent implements HasUnsavedChanges {
   private readonly api = inject(AdminApiService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-
-  readonly icWarn = TriangleAlert;
 
   readonly form = inject(FormBuilder).nonNullable.group({
     shopName: ['', [Validators.required, Validators.maxLength(120)]],
@@ -222,8 +184,6 @@ export class AdminSettingsComponent implements HasUnsavedChanges {
     instagramUrl: ['', [urlValidator, Validators.maxLength(500)]],
     tiktokUrl: ['', [urlValidator, Validators.maxLength(500)]],
     facebookUrl: ['', [urlValidator, Validators.maxLength(500)]],
-    contestEnabled: [false],
-    contestTeaser: ['', Validators.maxLength(600)],
     lowStockThreshold: [3 as number | null, [Validators.required, Validators.min(0), integerValidator]],
   });
 
@@ -232,7 +192,13 @@ export class AdminSettingsComponent implements HasUnsavedChanges {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
-  readonly confirmContest = signal(false);
+
+  /**
+   * Activation et accroche du jeu-concours : gérées par l'écran Concours (source
+   * unique). `PUT /settings` remplaçant tous les champs, les valeurs lues sont
+   * renvoyées telles quelles pour ne jamais les modifier d'ici.
+   */
+  private contest: Pick<AdminSettings, 'contestEnabled' | 'contestTeaser'> = { contestEnabled: false, contestTeaser: null };
 
   constructor() {
     this.load();
@@ -264,6 +230,7 @@ export class AdminSettingsComponent implements HasUnsavedChanges {
   }
 
   private fill(s: AdminSettings): void {
+    this.contest = { contestEnabled: !!s.contestEnabled, contestTeaser: s.contestTeaser ?? null };
     this.form.reset({
       shopName: s.shopName ?? '',
       slogan: s.slogan ?? '',
@@ -282,8 +249,6 @@ export class AdminSettingsComponent implements HasUnsavedChanges {
       instagramUrl: s.instagramUrl ?? '',
       tiktokUrl: s.tiktokUrl ?? '',
       facebookUrl: s.facebookUrl ?? '',
-      contestEnabled: !!s.contestEnabled,
-      contestTeaser: s.contestTeaser ?? '',
       lowStockThreshold: s.lowStockThreshold ?? 3,
     });
   }
@@ -292,25 +257,6 @@ export class AdminSettingsComponent implements HasUnsavedChanges {
     control.setValue(url);
     control.markAsDirty();
     this.notice.set(null);
-  }
-
-  /** L'activation passe par une confirmation ; la désactivation est immédiate. */
-  toggleContest(event: Event): void {
-    const control = this.form.controls.contestEnabled;
-    if (control.value) {
-      control.setValue(false);
-      control.markAsDirty();
-      return;
-    }
-    // La case ne se coche qu'après confirmation.
-    event.preventDefault();
-    this.confirmContest.set(true);
-  }
-
-  enableContest(): void {
-    this.confirmContest.set(false);
-    this.form.controls.contestEnabled.setValue(true);
-    this.form.controls.contestEnabled.markAsDirty();
   }
 
   save(): void {
@@ -347,8 +293,7 @@ export class AdminSettingsComponent implements HasUnsavedChanges {
       instagramUrl: text(v.instagramUrl),
       tiktokUrl: text(v.tiktokUrl),
       facebookUrl: text(v.facebookUrl),
-      contestEnabled: v.contestEnabled,
-      contestTeaser: text(v.contestTeaser),
+      ...this.contest,
       lowStockThreshold: Number(v.lowStockThreshold),
     };
     this.saving.set(true);

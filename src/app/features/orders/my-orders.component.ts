@@ -6,6 +6,7 @@ import { OrderService } from '../../core/services/order.service';
 import { parseApiError } from '../../core/utils/api-error';
 import { formatDateLong, formatEuros, plural } from '../../core/utils/format';
 import { VisualComponent } from '../../shared/components/visual.component';
+import { ContestEntriesListComponent } from '../contest/components/contest-entries.component';
 
 type State = 'loading' | 'ready' | 'invalid' | 'error';
 
@@ -21,7 +22,7 @@ interface StatusBadge {
 @Component({
   selector: 'app-my-orders',
   standalone: true,
-  imports: [RouterLink, VisualComponent],
+  imports: [RouterLink, VisualComponent, ContestEntriesListComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page pb-20 pt-14 sm:pb-28 sm:pt-24">
@@ -123,6 +124,9 @@ interface StatusBadge {
                           </div>
                           <div class="flex justify-between gap-4 pt-1.5 text-base font-medium"><dt>Total</dt><dd class="tabular-nums">{{ formatEuros(order.totalCents) }}</dd></div>
                         </dl>
+
+                        <!-- Numéros de participation au jeu concours : masqué si désactivé ou sans participation -->
+                        <app-contest-entries-list class="mt-4" [entries]="order.entries" />
                       </div>
                     </li>
                   }

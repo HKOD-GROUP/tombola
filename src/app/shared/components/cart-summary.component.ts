@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { CartService } from '../../core/services/cart.service';
 import { ShopService } from '../../core/services/shop.service';
 import { formatEuros } from '../../core/utils/format';
+import { ContestEntriesNoteComponent } from '../../features/contest/components/contest-entries.component';
 import { VisualComponent } from './visual.component';
 
 /**
@@ -15,7 +16,7 @@ import { VisualComponent } from './visual.component';
 @Component({
   selector: 'app-cart-summary',
   standalone: true,
-  imports: [VisualComponent],
+  imports: [VisualComponent, ContestEntriesNoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (quote(); as q) {
@@ -72,6 +73,9 @@ import { VisualComponent } from './visual.component';
       <p class="mt-5 bg-esper-50 px-4 py-3 text-xs leading-5 text-esper-800">
         {{ shop().associationPercent }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
       </p>
+
+      <!-- Rappel du jeu concours : masqué si désactivé ou sans participation -->
+      <app-contest-entries-note class="mt-4" [count]="q.contestEntries" />
     } @else if (cart.quoteLoading()) {
       <div class="space-y-3" aria-hidden="true">
         <div class="h-4 w-full animate-pulse bg-ink-100"></div>

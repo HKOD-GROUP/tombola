@@ -7,7 +7,7 @@ replicaCount: 3
 
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 image:
-  repository: ghcr.io/hermann93360/tombola
+  repository: ghcr.io/hermann93360/esper
   # This sets the pull policy for images.
   pullPolicy: Always
   # Overrides the image tag whose default is the chart appVersion.
@@ -66,19 +66,19 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt-prod
        # kubernetes.io/tls-acme: "true"
   hosts:
-    - host: tombola.fr
+    - host: espercircle.com
       paths:
         - path: /
           pathType: ImplementationSpecific
-    - host: www.tombola.fr
+    - host: www.espercircle.com
       paths:
         - path: /
           pathType: Prefix
   tls:
     - hosts:
-        - tombola.fr
-        - www.tombola.fr
-      secretName: tombola-tls
+        - espercircle.com
+        - www.espercircle.com
+      secretName: esper-tls
 
 resources: {}
   # We usually recommend not to specify default resources and to leave this as a conscious

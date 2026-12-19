@@ -1,214 +1,208 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { LucideAngularModule, RefreshCw, Search } from 'lucide-angular';
+import { Subscription } from 'rxjs';
 
-import { AdminPack, AdminStockItem } from '../../core/models/tombola.models';
+import { AdminStockItem } from '../../core/models/esper.models';
 import { AdminApiService } from '../../core/services/admin-api.service';
-import { parseApiError } from '../../core/utils/api-error';
-import { centsToEurosInput, eurosToCents } from './admin-ui';
+import { adminError } from './admin-ui';
 
-interface PackDraft {
-  name: string;
-  description: string;
-  price: string;
-  chances: number;
-  active: boolean;
-  imageUrl: string;
-}
-
+/** Stock par variante, modifiable en ligne (une requête par variante enregistrée). */
 @Component({
   selector: 'app-admin-stock',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <h1 class="mb-5">Stock &amp; packs</h1>
-    @if (error()) {
-      <p class="alert-error mb-4" role="alert">{{ error() }}</p>
-    }
+    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <h1>Stock</h1>
+      <button type="button" class="btn-secondary btn-sm" [disabled]="loading()" (click)="load()">
+        <lucide-icon [img]="icRefresh" [size]="15" [class.spin]="loading()" aria-hidden="true" /> Actualiser
+      </button>
+    </div>
+    <p class="mb-4 text-sm text-ink-500">
+      « Disponible » = quantité vendable. « Réservé » = articles bloqués par des commandes en cours de paiement ; ils reviennent en stock si le paiement n’aboutit pas.
+    </p>
+
+    <div class="card mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
+      <div class="relative min-w-[200px] flex-1">
+        <label class="sr-only" for="stock-q">Filtrer</label>
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400"><lucide-icon [img]="icSearch" [size]="16" aria-hidden="true" /></span>
+        <input id="stock-q" type="search" class="input !pl-9" placeholder="Produit, taille, couleur ou SKU" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+      </div>
+      <label class="flex items-center gap-2.5 text-sm">
+        <input type="checkbox" class="checkbox !mt-0" [ngModel]="lowOnly()" (ngModelChange)="lowOnly.set($event); load()" />
+        Stock bas uniquement
+      </label>
+    </div>
+
     @if (notice()) {
       <p class="alert-success mb-4" role="status">{{ notice() }}</p>
     }
+    @if (error()) {
+      <p class="alert-error mb-4" role="alert">{{ error() }}</p>
+    }
 
-    <section class="card mb-6 overflow-x-auto p-5">
-      <h2 class="mb-1 font-sans text-base font-semibold">Stock par article</h2>
-      <p class="mb-4 text-sm text-ink-500">« Disponible » = stock vendable ; « Réservé » = articles bloqués par des commandes en attente de paiement (30 min).</p>
-      <table class="table-admin min-w-[520px]">
-        <thead><tr><th>Article</th><th>SKU</th><th class="text-right">Réservé</th><th>Disponible</th><th></th></tr></thead>
+    <div class="card overflow-x-auto" [class.opacity-60]="loading() && items().length">
+      <table class="table-admin">
+        <thead>
+          <tr>
+            <th>Variante</th>
+            <th class="hidden md:table-cell">SKU</th>
+            <th class="hidden text-right sm:table-cell">Réservé</th>
+            <th>Disponible</th>
+          </tr>
+        </thead>
         <tbody>
-          @for (s of stock(); track s.sku) {
+          @for (s of visible(); track s.sku) {
             <tr>
-              <td>{{ s.label }}</td>
-              <td class="font-mono text-xs text-ink-500">{{ s.sku }}</td>
-              <td class="text-right tabular-nums">{{ s.reserved }}</td>
               <td>
-                <label class="sr-only" [for]="'stock-' + s.sku">Stock {{ s.label }}</label>
-                <input [id]="'stock-' + s.sku" type="number" min="0" step="1" class="input w-28 py-1.5" [class.!border-flame-500]="stockDrafts()[s.sku] !== s.stock"
-                  [ngModel]="stockDrafts()[s.sku]" (ngModelChange)="setStockDraft(s.sku, $event)" />
+                <a [routerLink]="['/admin/produits', s.productId]" class="font-medium no-underline hover:underline">{{ s.productName }}</a>
+                <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-600">
+                  <span class="inline-block h-3 w-3 shrink-0 border border-ink-300" [style.background]="s.colorHex" aria-hidden="true"></span>
+                  {{ s.size }} · {{ s.colorName }}
+                  @if (s.low) { <span [class]="s.stock === 0 ? 'badge-danger' : 'badge-todo'">{{ s.stock === 0 ? 'Épuisé' : 'Stock bas' }}</span> }
+                  @if (!s.productActive) { <span class="badge-ink">Produit inactif</span> } @else if (!s.active) { <span class="badge-ink">Variante inactive</span> }
+                  @if (s.reserved > 0) { <span class="sm:hidden">{{ s.reserved }} réservé{{ s.reserved > 1 ? 's' : '' }}</span> }
+                </span>
               </td>
+              <td class="hidden font-mono text-xs text-ink-500 md:table-cell">{{ s.sku }}</td>
+              <td class="hidden text-right tabular-nums sm:table-cell">{{ s.reserved }}</td>
               <td>
-                <button type="button" class="btn-secondary btn-sm" [disabled]="stockDrafts()[s.sku] === s.stock || saving() === s.sku" (click)="saveStock(s)">
-                  Enregistrer
-                </button>
+                <form class="flex items-center gap-2" (ngSubmit)="save(s)">
+                  <label class="sr-only" [for]="'stock-' + s.sku">Stock disponible — {{ s.productName }}, {{ s.size }}, {{ s.colorName }}</label>
+                  <input [id]="'stock-' + s.sku" [name]="'stock-' + s.sku" type="number" min="0" step="1" inputmode="numeric" class="input !w-24"
+                    [class.!border-flame-500]="changed(s)" [class.!border-danger-600]="changed(s) && !valid(s)"
+                    [ngModel]="drafts()[s.sku]" (ngModelChange)="setDraft(s.sku, $event)" />
+                  <button type="submit" class="btn-secondary btn-sm" [disabled]="!changed(s) || !valid(s) || saving() === s.sku">
+                    {{ saving() === s.sku ? '…' : 'OK' }}<span class="sr-only"> — enregistrer le stock</span>
+                  </button>
+                </form>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="5" class="py-6 text-center text-ink-500">Chargement…</td></tr>
+            <tr>
+              <td colspan="4" class="!py-10 text-center text-ink-500">
+                @if (loading()) {
+                  Chargement…
+                } @else if (loadFailed()) {
+                  Stock indisponible. <button type="button" class="ml-1 underline" (click)="load()">Réessayer</button>
+                } @else if (q().trim()) {
+                  Aucune variante ne correspond à « {{ q().trim() }} ».
+                } @else if (lowOnly()) {
+                  Aucune variante en stock bas.
+                } @else {
+                  Aucune variante. Ajoutez des variantes depuis la fiche d’un produit.
+                }
+              </td>
+            </tr>
           }
         </tbody>
       </table>
-    </section>
-
-    <section class="card p-5">
-      <h2 class="mb-1 font-sans text-base font-semibold">Packs</h2>
-      <p class="mb-4 text-sm text-ink-500">Les modifications s’appliquent aux nouvelles commandes ; les commandes passées conservent leur prix.</p>
-      <div class="space-y-4">
-        @for (p of packs(); track p.code) {
-          @let d = packDrafts()[p.code];
-          @if (d) {
-            <form class="rounded-xl border border-line p-4" (ngSubmit)="savePack(p)">
-              <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <p class="font-mono text-xs text-ink-500">{{ p.code }}
-                  @if (p.components?.length) {
-                    · {{ componentsLabel(p) }}
-                  }
-                </p>
-                <label class="flex items-center gap-2 text-sm">
-                  <input type="checkbox" class="checkbox" [name]="'active-' + p.code" [(ngModel)]="d.active" /> Actif (visible en boutique)
-                </label>
-              </div>
-              <div class="grid gap-3 sm:grid-cols-[1fr_120px_120px]">
-                <div>
-                  <label class="label" [for]="'name-' + p.code">Nom</label>
-                  <input class="input" [id]="'name-' + p.code" [name]="'name-' + p.code" [(ngModel)]="d.name" required />
-                </div>
-                <div>
-                  <label class="label" [for]="'price-' + p.code">Prix (€)</label>
-                  <input class="input" [id]="'price-' + p.code" [name]="'price-' + p.code" inputmode="decimal" [(ngModel)]="d.price" required />
-                </div>
-                <div>
-                  <label class="label" [for]="'chances-' + p.code">Participations</label>
-                  <input class="input" type="number" min="1" [id]="'chances-' + p.code" [name]="'chances-' + p.code" [(ngModel)]="d.chances" required />
-                </div>
-                <div class="sm:col-span-3">
-                  <label class="label" [for]="'desc-' + p.code">Description</label>
-                  <textarea class="input min-h-[70px]" [id]="'desc-' + p.code" [name]="'desc-' + p.code" [(ngModel)]="d.description"></textarea>
-                </div>
-                <div class="sm:col-span-3">
-                  <label class="label" [for]="'img-' + p.code">URL de l’image (facultatif)</label>
-                  <input class="input" [id]="'img-' + p.code" [name]="'img-' + p.code" [(ngModel)]="d.imageUrl" placeholder="https://…" />
-                </div>
-              </div>
-              <button type="submit" class="btn-primary btn-sm mt-3" [disabled]="saving() === p.code">Enregistrer le pack</button>
-            </form>
-          }
-        }
-      </div>
-    </section>
+    </div>
+    @if (items().length) {
+      <p class="hint">{{ visible().length }} variante{{ visible().length > 1 ? 's' : '' }} affichée{{ visible().length > 1 ? 's' : '' }} sur {{ items().length }}. Entrée ou « OK » enregistre la ligne.</p>
+    }
   `,
 })
 export class AdminStockComponent {
+  /** `?bas=1` depuis le tableau de bord. */
+  readonly bas = input<string | undefined>(undefined);
   private readonly api = inject(AdminApiService);
-  readonly stock = signal<AdminStockItem[]>([]);
-  readonly packs = signal<AdminPack[]>([]);
-  readonly stockDrafts = signal<Record<string, number>>({});
-  readonly packDrafts = signal<Record<string, PackDraft>>({});
+
+  readonly icRefresh = RefreshCw;
+  readonly icSearch = Search;
+
+  readonly items = signal<AdminStockItem[]>([]);
+  /** Valeurs en cours de saisie, par SKU (`null` : champ vidé). */
+  readonly drafts = signal<Record<string, number | null>>({});
+  readonly q = signal('');
+  readonly lowOnly = signal(false);
+  readonly loading = signal(true);
+  readonly loadFailed = signal(false);
   readonly saving = signal<string | null>(null);
   readonly error = signal<string | null>(null);
   readonly notice = signal<string | null>(null);
+  private request?: Subscription;
+
+  readonly visible = computed(() => {
+    const q = this.q().trim().toLowerCase();
+    if (!q) {
+      return this.items();
+    }
+    return this.items().filter((s) => `${s.productName} ${s.size} ${s.colorName} ${s.sku}`.toLowerCase().includes(q));
+  });
 
   constructor() {
-    this.loadStock();
-    this.api.packs().subscribe({
-      next: (packs) => {
-        this.packs.set(packs);
-        const drafts: Record<string, PackDraft> = {};
-        for (const p of packs) {
-          drafts[p.code] = {
-            name: p.name,
-            description: p.description ?? '',
-            price: centsToEurosInput(p.priceCents),
-            chances: p.chances,
-            active: p.active,
-            imageUrl: p.imageUrl ?? '',
-          };
-        }
-        this.packDrafts.set(drafts);
-      },
-      error: (err: unknown) => this.error.set(parseApiError(err, 'Packs indisponibles.').message),
+    queueMicrotask(() => {
+      if (this.bas()) {
+        this.lowOnly.set(true);
+      }
+      this.load();
     });
   }
 
-  componentsLabel(p: AdminPack): string {
-    return (p.components ?? []).map((c) => `${c.quantity} × ${c.label}`).join(', ');
-  }
-
-  private loadStock(): void {
-    this.api.stock().subscribe({
-      next: (s) => {
-        this.stock.set(s);
-        this.stockDrafts.set(Object.fromEntries(s.map((i) => [i.sku, i.stock])));
+  load(): void {
+    this.request?.unsubscribe();
+    this.loading.set(true);
+    this.loadFailed.set(false);
+    this.error.set(null);
+    this.request = this.api.stock(this.lowOnly()).subscribe({
+      next: (list) => {
+        this.items.set(list);
+        this.drafts.set(Object.fromEntries(list.map((s) => [s.sku, s.stock])));
+        this.loading.set(false);
       },
-      error: (err: unknown) => this.error.set(parseApiError(err, 'Stock indisponible.').message),
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.loadFailed.set(true);
+        this.items.set([]);
+        this.error.set(adminError(err, 'Chargement du stock impossible.'));
+      },
     });
   }
 
-  setStockDraft(sku: string, value: number | string): void {
-    this.stockDrafts.update((m) => ({ ...m, [sku]: Number(value) }));
+  setDraft(sku: string, value: number | string | null): void {
+    const parsed = value === null || value === '' ? null : Number(value);
+    this.drafts.update((m) => ({ ...m, [sku]: parsed }));
   }
 
-  saveStock(item: AdminStockItem): void {
-    const value = this.stockDrafts()[item.sku];
-    if (!Number.isInteger(value) || value < 0) {
-      this.error.set('Le stock doit être un nombre entier positif.');
+  changed(item: AdminStockItem): boolean {
+    return this.drafts()[item.sku] !== item.stock;
+  }
+
+  valid(item: AdminStockItem): boolean {
+    const value = this.drafts()[item.sku];
+    return value !== null && Number.isInteger(value) && value >= 0;
+  }
+
+  save(item: AdminStockItem): void {
+    const value = this.drafts()[item.sku];
+    if (!this.changed(item) || this.saving()) {
       return;
     }
-    this.flash(null);
+    if (value === null || !Number.isInteger(value) || value < 0) {
+      this.notice.set(null);
+      this.error.set('Le stock doit être un nombre entier positif ou nul.');
+      return;
+    }
+    this.error.set(null);
+    this.notice.set(null);
     this.saving.set(item.sku);
     this.api.updateStock(item.sku, value).subscribe({
-      next: () => {
+      next: (updated) => {
         this.saving.set(null);
-        this.stock.update((list) => list.map((s) => (s.sku === item.sku ? { ...s, stock: value } : s)));
-        this.flash(`Stock « ${item.label} » mis à jour.`);
+        // La réponse porte l'état réel (stock, réservé, indicateur « bas ») ; à défaut, on applique la valeur saisie.
+        const next: AdminStockItem = updated?.sku ? updated : { ...item, stock: value };
+        this.items.update((list) => list.map((s) => (s.sku === item.sku ? next : s)));
+        this.drafts.update((m) => ({ ...m, [item.sku]: next.stock }));
+        this.notice.set(`Stock de « ${item.productName} — ${item.size} / ${item.colorName} » : ${next.stock}.`);
       },
       error: (err: unknown) => {
         this.saving.set(null);
-        this.error.set(parseApiError(err, 'Mise à jour impossible.').message);
+        this.error.set(adminError(err, 'Mise à jour du stock impossible.'));
       },
     });
-  }
-
-  savePack(pack: AdminPack): void {
-    const d = this.packDrafts()[pack.code];
-    const priceCents = eurosToCents(d.price);
-    if (priceCents === null || priceCents <= 0 || !d.name.trim() || !(d.chances >= 1)) {
-      this.error.set('Vérifiez le nom, le prix et le nombre de participations du pack.');
-      return;
-    }
-    this.flash(null);
-    this.saving.set(pack.code);
-    this.api
-      .updatePack(pack.code, {
-        name: d.name.trim(),
-        description: d.description.trim(),
-        priceCents,
-        chances: Math.floor(d.chances),
-        active: d.active,
-        imageUrl: d.imageUrl.trim() || null,
-      })
-      .subscribe({
-        next: () => {
-          this.saving.set(null);
-          this.flash(`Pack « ${d.name} » enregistré.`);
-        },
-        error: (err: unknown) => {
-          this.saving.set(null);
-          this.error.set(parseApiError(err, 'Enregistrement impossible.').message);
-        },
-      });
-  }
-
-  private flash(message: string | null): void {
-    this.error.set(null);
-    this.notice.set(message);
   }
 }

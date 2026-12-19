@@ -1,9 +1,30 @@
-import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import { Route, Routes, UrlSegment } from '@angular/router';
 
+import { Universe, universeBySlug, universeInfo } from './core/models/esper.models';
 import { SeoConfig } from './core/services/seo.service';
+import { contestEnabledGuard } from './features/contest/contest.guard';
 
 const seo = (config: SeoConfig) => ({ seo: config });
+
+/** Page de contenu Markdown servie par `GET /public/pages/{slug}` (voir `ContentPageComponent`). */
+const contentPage = (slug: string, title: string, description: string) => ({
+  path: slug,
+  loadComponent: () => import('./features/content/content-page.component').then((m) => m.ContentPageComponent),
+  data: { ...seo({ title: `${title} | ESPER`, description }), contentSlug: slug, contentTitle: title },
+});
+
+/** Page d'univers (`/homme`, `/femme`, `/enfant`) : `data.universe` est lié à l'entrée du composant. */
+const universePage = (universe: Universe, label: string): Route => ({
+  path: universeInfo(universe).slug,
+  loadComponent: () => import('./features/catalog/universe.component').then((m) => m.UniverseComponent),
+  data: {
+    ...seo({
+      title: `Collection ${label} | ESPER`,
+      description: `La collection ${label} ESPER : des pièces premium, modernes et intemporelles. 10 % du chiffre d’affaires reversés à des associations.`,
+    }),
+    universe,
+  },
+});
 
 export const routes: Routes = [
   {
@@ -11,89 +32,114 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
     data: seo({
-      title: 'Tombola solidaire — des packs qui donnent droit à des participations',
+      title: 'ESPER — Vêtements de créateur pour homme, femme et enfant',
       description:
-        'Porte-clés, t-shirts, casquettes : chaque pack de produits donne droit à des participations au tirage. 10 % reversés à l’association Les enfants oubliés.',
+        'ESPER, marque de créateur premium et engagée : vêtements pour homme, femme et enfant. 10 % du chiffre d’affaires reversés à des associations.',
     }),
   },
+
+  /* ======================================================================
+     ROUTES BOUTIQUE (contrat, section 8)
+
+     Ordre significatif : les chemins fixes d'abord, la route paramétrée
+     `:universe/:categorySlug` en dernier, protégée par un `canMatch` qui ne
+     laisse passer que `homme`, `femme` et `enfant` (sinon elle avalerait
+     `paiement/succes`, `mes-commandes/:token`…).
+
+     Fiche produit et liste de catégorie n'ont pas de `data.seo` : leur titre
+     dépend de l'API, le composant appelle `SeoService` lui-même.
+     `server.ts` sert /panier, /commande, /paiement, /mes-commandes en CSR seul.
+     ====================================================================== */
+  universePage('MEN', 'Homme'),
+  universePage('WOMEN', 'Femme'),
+  universePage('KIDS', 'Enfant'),
   {
-    // L'ancienne boutique : le parcours d'achat est integre a l'accueil (#participer).
-    path: 'participer',
-    redirectTo: () => inject(Router).createUrlTree(['/'], { fragment: 'participer' }),
+    path: 'produit/:slug',
+    loadComponent: () => import('./features/product/product.component').then((m) => m.ProductComponent),
+  },
+  {
+    path: 'recherche',
+    loadComponent: () => import('./features/catalog/search.component').then((m) => m.SearchComponent),
+    data: seo({ title: 'Rechercher | ESPER', description: 'Rechercher un article dans la collection ESPER.', noindex: true }),
+  },
+  {
+    path: 'panier',
+    loadComponent: () => import('./features/cart/cart.component').then((m) => m.CartComponent),
+    data: seo({ title: 'Panier | ESPER', description: 'Votre panier ESPER.', noindex: true }),
   },
   {
     path: 'commande',
     loadComponent: () => import('./features/checkout/checkout.component').then((m) => m.CheckoutComponent),
-    data: seo({ title: 'Ma commande | Tombola', description: 'Vos coordonnées de livraison.', noindex: true }),
+    data: seo({ title: 'Commande | ESPER', description: 'Vos coordonnées et votre adresse de livraison.', noindex: true }),
   },
   {
     path: 'commande/paiement/:reference',
     loadComponent: () => import('./features/payment/payment.component').then((m) => m.PaymentComponent),
-    data: seo({ title: 'Paiement sécurisé | Tombola', description: 'Réglez votre commande.', noindex: true }),
+    data: seo({ title: 'Paiement sécurisé | ESPER', description: 'Réglez votre commande.', noindex: true }),
   },
   {
     path: 'paiement/succes',
     loadComponent: () => import('./features/payment-result/payment-success.component').then((m) => m.PaymentSuccessComponent),
-    data: seo({ title: 'Merci pour votre commande | Tombola', description: 'Confirmation de commande.', noindex: true }),
+    data: seo({ title: 'Merci pour votre commande | ESPER', description: 'Confirmation de commande.', noindex: true }),
   },
   {
     path: 'paiement/annule',
     loadComponent: () => import('./features/payment-result/payment-cancel.component').then((m) => m.PaymentCancelComponent),
-    data: seo({ title: 'Paiement interrompu | Tombola', description: 'Votre paiement n’a pas été finalisé.', noindex: true }),
+    data: seo({ title: 'Paiement interrompu | ESPER', description: 'Votre paiement n’a pas été finalisé.', noindex: true }),
   },
   {
-    path: 'mes-participations',
-    loadComponent: () => import('./features/my-entries/request-link.component').then((m) => m.RequestLinkComponent),
+    path: 'mes-commandes',
+    loadComponent: () => import('./features/orders/request-link.component').then((m) => m.RequestLinkComponent),
+    data: seo({ title: 'Suivre ma commande | ESPER', description: 'Recevez un lien pour consulter vos commandes.', noindex: true }),
+  },
+  {
+    path: 'mes-commandes/:token',
+    loadComponent: () => import('./features/orders/my-orders.component').then((m) => m.MyOrdersComponent),
+    data: seo({ title: 'Mes commandes | ESPER', description: 'Vos commandes ESPER et leur suivi.', noindex: true }),
+  },
+  {
+    path: ':universe/:categorySlug',
+    canMatch: [(_route: Route, segments: UrlSegment[]) => !!universeBySlug(segments[0]?.path)],
+    loadComponent: () => import('./features/catalog/category.component').then((m) => m.CategoryComponent),
+  },
+  /* ===================== fin des routes boutique ===================== */
+
+  {
+    path: 'notre-histoire',
+    loadComponent: () => import('./features/story/story.component').then((m) => m.StoryComponent),
     data: seo({
-      title: 'Mes participations | Tombola',
-      description: 'Recevez par e-mail un lien pour retrouver vos commandes et vos numéros de participation.',
-      noindex: true,
+      title: 'Notre histoire | ESPER',
+      description:
+        'ESPER est née d’une conviction : la réussite prend une autre dimension lorsqu’elle profite aussi aux autres. L’origine du nom, l’emblème et notre engagement.',
     }),
   },
   {
-    path: 'mes-participations/:token',
-    loadComponent: () => import('./features/my-entries/my-entries.component').then((m) => m.MyEntriesComponent),
-    data: seo({ title: 'Mes participations | Tombola', description: 'Vos commandes et numéros de participation.', noindex: true }),
+    path: 'contact',
+    loadComponent: () => import('./features/contact/contact.component').then((m) => m.ContactComponent),
+    data: seo({ title: 'Nous contacter | ESPER', description: 'Une question sur une commande, une taille ou la livraison ? Écrivez-nous.' }),
   },
+  contentPage('livraison-retours', 'Livraison et retours', 'Modes et délais de livraison, conditions de retour et d’échange.'),
+  contentPage('faq', 'Questions fréquentes', 'Les réponses aux questions les plus fréquentes sur les commandes, les tailles et la livraison.'),
+  contentPage('mentions-legales', 'Mentions légales', 'Éditeur, hébergeur et contact du site.'),
+  contentPage('cgv', 'Conditions générales de vente', 'Conditions générales de vente de la boutique ESPER.'),
+  contentPage('confidentialite', 'Politique de confidentialité', 'Comment vos données personnelles sont utilisées et protégées.'),
+
   {
-    path: 'le-jeu',
-    loadComponent: () => import('./features/game/game.component').then((m) => m.GameComponent),
-    data: seo({
-      title: 'Le jeu et l’association Les enfants oubliés | Tombola',
-      description: 'Qui organise le jeu, comment se déroule le tirage, et à quoi servent les 10 % reversés à l’association Les enfants oubliés.',
-    }),
-  },
-  {
-    path: 'reglement',
-    loadComponent: () => import('./features/legal/rules.component').then((m) => m.RulesComponent),
-    data: seo({
-      title: 'Règlement du jeu | Tombola',
-      description: 'Règlement complet du jeu, déposé chez un commissaire de justice : conditions, dotations, tirage, données personnelles.',
-    }),
-  },
-  {
-    path: 'mentions-legales',
-    loadComponent: () => import('./features/legal/legal-notice.component').then((m) => m.LegalNoticeComponent),
-    data: seo({ title: 'Mentions légales | Tombola', description: 'Éditeur, hébergeur et contact du site.' }),
-  },
-  {
-    path: 'cgv',
-    loadComponent: () => import('./features/legal/terms.component').then((m) => m.TermsComponent),
-    data: seo({ title: 'Conditions générales de vente | Tombola', description: 'Conditions de vente des packs de produits.' }),
-  },
-  {
-    path: 'confidentialite',
-    loadComponent: () => import('./features/legal/privacy.component').then((m) => m.PrivacyComponent),
-    data: seo({ title: 'Politique de confidentialité | Tombola', description: 'Comment vos données personnelles sont utilisées et protégées.' }),
+    // Phase 2 : page d'attente, seulement si `contestEnabled` ; sinon retour à l'accueil.
+    // Le reste du code concours (ancien site Tombola) vit dans `features/contest/`, hors routes.
+    path: 'jeu-concours',
+    canActivate: [contestEnabledGuard],
+    loadComponent: () => import('./features/contest/contest-teaser.component').then((m) => m.ContestTeaserComponent),
+    data: seo({ title: 'Jeu concours | ESPER', description: 'Jeu concours de lancement ESPER.', noindex: true }),
   },
   {
     path: 'admin',
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),
-    data: seo({ title: 'Back-office | Tombola', description: 'Administration.', noindex: true }),
+    data: seo({ title: 'Back-office | ESPER', description: 'Administration.', noindex: true }),
   },
   {
     path: '**',
     loadComponent: () => import('./features/not-found/not-found.component').then((m) => m.NotFoundComponent),
-    data: seo({ title: 'Page introuvable | Tombola', description: 'Cette page n’existe pas.', noindex: true }),
+    data: seo({ title: 'Page introuvable | ESPER', description: 'Cette page n’existe pas.', noindex: true }),
   },
 ];

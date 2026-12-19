@@ -1,71 +1,91 @@
 import type { Appearance, StripeElementsOptionsMode } from '@stripe/stripe-js';
 
 /**
- * Habillage des champs de paiement aux couleurs du site (Appearance API) :
- * memes polices, couleurs, rayons et etats de focus que nos formulaires.
+ * Habillage des champs de paiement à la charte ESPER (Appearance API) :
+ * police Jost, noir #171717, émeraude #025532 au focus, angles nets et filets
+ * fins, comme les champs `.input` du site.
  */
 export const PAYMENT_APPEARANCE: Appearance = {
   theme: 'flat',
   labels: 'above',
   variables: {
-    fontFamily: 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif',
-    fontSizeBase: '15px',
+    fontFamily: 'Jost, system-ui, -apple-system, "Segoe UI", sans-serif',
+    fontSizeBase: '16px',
     fontWeightNormal: '400',
     fontWeightMedium: '500',
-    fontWeightBold: '600',
-    colorPrimary: '#141416',
+    fontWeightBold: '500',
+    colorPrimary: '#025532',
     colorBackground: '#FFFFFF',
-    colorText: '#141416',
-    colorTextSecondary: '#696970',
-    colorTextPlaceholder: '#A1A1AA',
+    colorText: '#171717',
+    colorTextSecondary: '#737370',
+    colorTextPlaceholder: '#A3A39E',
     colorDanger: '#B42318',
-    colorIcon: '#52525B',
-    borderRadius: '6px',
+    colorIcon: '#555552',
+    borderRadius: '0px',
     spacingUnit: '4px',
-    gridRowSpacing: '14px',
-    focusBoxShadow: '0 0 0 3px rgba(20, 20, 22, 0.12)',
+    gridRowSpacing: '20px',
+    gridColumnSpacing: '16px',
+    focusBoxShadow: '0 0 0 1px #025532',
     focusOutline: 'none',
   },
   rules: {
     '.Input': {
-      border: '1px solid #E4E4E7',
+      border: '1px solid #D2D2CE',
       boxShadow: 'none',
-      padding: '11px 14px',
+      padding: '13px 16px',
+    },
+    '.Input:hover': {
+      border: '1px solid #A3A39E',
     },
     '.Input:focus': {
-      border: '1px solid #141416',
-      boxShadow: '0 0 0 3px rgba(20, 20, 22, 0.12)',
+      border: '1px solid #025532',
+      boxShadow: '0 0 0 1px #025532',
     },
     '.Input--invalid': {
       border: '1px solid #B42318',
       boxShadow: 'none',
     },
     '.Label': {
-      fontSize: '13.5px',
-      fontWeight: '600',
-      color: '#3F3F46',
-      marginBottom: '6px',
+      fontSize: '12px',
+      fontWeight: '500',
+      letterSpacing: '0.1em',
+      textTransform: 'uppercase',
+      color: '#555552',
+      marginBottom: '8px',
     },
     '.Tab': {
-      border: '1px solid #E4E4E7',
+      border: '1px solid #D2D2CE',
       backgroundColor: '#FFFFFF',
       boxShadow: 'none',
     },
     '.Tab:hover': {
-      backgroundColor: '#FAFAFA',
+      border: '1px solid #171717',
     },
     '.Tab--selected, .Tab--selected:hover, .Tab--selected:focus': {
-      border: '1px solid #141416',
-      backgroundColor: '#F4F4F5',
-      color: '#141416',
+      border: '1px solid #171717',
+      backgroundColor: '#FFFFFF',
+      color: '#171717',
       boxShadow: 'none',
     },
     '.Error': {
-      fontSize: '13.5px',
+      fontSize: '14px',
     },
   },
 };
 
-export const PAYMENT_FONTS: StripeElementsOptionsMode['fonts'] = [
-  { cssSrc: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap' },
-];
+/**
+ * Police Jost auto-hébergée (`/fonts`), déclarée aux cadres de paiement : ils
+ * ne voient pas les polices de la page. `origin` : origine du site
+ * (`location.origin`), l'URL devant être absolue.
+ */
+export function paymentFonts(origin: string): StripeElementsOptionsMode['fonts'] {
+  return [
+    {
+      family: 'Jost',
+      src: `url(${origin.replace(/\/+$/, '')}/fonts/jost-latin.woff2)`,
+      weight: '300 600',
+      style: 'normal',
+      display: 'swap',
+    },
+  ];
+}

@@ -3,13 +3,13 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 
-import { AdminSession } from '../models/tombola.models';
+import { AdminSession } from '../models/esper.models';
 import { deleteCookie, getCookie, setCookie } from '../tokens/platform.tokens';
 import { ADMIN_API } from './api';
 
-export const ADMIN_COOKIE = 'tombola_admin_token';
+export const ADMIN_COOKIE = 'esper_admin_token';
 
-/** Session du back-office : JWT dedie (8 h) conserve dans le cookie `tombola_admin_token`. */
+/** Session du back-office : JWT dedie (8 h) conserve dans le cookie `esper_admin_token`. */
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {
   private readonly http = inject(HttpClient);

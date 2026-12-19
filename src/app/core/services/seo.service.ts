@@ -21,9 +21,9 @@ export interface SeoConfig {
   readonly canonicalPath?: string;
 }
 
-export const SITE_NAME = 'Tombola';
+export const SITE_NAME = 'ESPER';
 export const DEFAULT_OG_IMAGE = '/og-image.png';
-const DEFAULT_OG_IMAGE_ALT = 'Tombola solidaire — 10 % reversés à l’association Les enfants oubliés';
+const DEFAULT_OG_IMAGE_ALT = 'ESPER — La chance des uns fait le bonheur des autres.';
 
 /**
  * Pose les balises <title>, description, canonical, Open Graph, Twitter et
@@ -32,7 +32,7 @@ const DEFAULT_OG_IMAGE_ALT = 'Tombola solidaire — 10 % reversés à l’associ
  *
  * Deux sources : les `data.seo` des routes (pages statiques, appliquees par
  * `AppComponent` a chaque navigation) et un appel direct depuis les pages dont
- * le contenu vient de l'API (programme, chapitre en apercu).
+ * le contenu vient de l'API (fiche produit, pages de contenu).
  */
 @Injectable({ providedIn: 'root' })
 export class SeoService {

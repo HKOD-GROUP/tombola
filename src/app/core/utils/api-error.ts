@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ApiErrorBody } from '../models/tombola.models';
+import { ApiErrorBody } from '../models/esper.models';
 
 /** Messages francais des codes d'erreur metier du contrat. */
 const CODE_MESSAGES: Record<string, string> = {
@@ -32,7 +32,38 @@ const CODE_MESSAGES: Record<string, string> = {
   UNSUPPORTED_FILE_TYPE: 'Format d’image non pris en charge (JPEG, PNG ou WebP).',
   FILE_TOO_LARGE: 'Image trop lourde (5 Mo maximum).',
   EMPTY_FILE: 'Le fichier est vide.',
+
+  /* ---------- Boutique ESPER (parcours d'achat) ---------- */
+  ESPER_VALIDATION_ERROR: 'Merci de corriger les champs signalés.',
+  ESPER_INVALID_REQUEST: 'La demande est incomplète ou invalide. Merci de vérifier votre saisie.',
+  ESPER_INVALID_LINES: 'Votre panier est vide ou dépasse les limites d’une commande (50 articles différents, 20 pièces par article).',
+  ESPER_OUT_OF_STOCK: 'Un article de votre panier n’est plus disponible dans la quantité demandée. Merci de mettre à jour votre panier.',
+  ESPER_PRODUCT_UNAVAILABLE: 'Un article de votre panier n’est plus proposé à la vente. Merci de mettre à jour votre panier.',
+  ESPER_PRODUCT_NOT_FOUND: 'Cet article n’existe pas ou n’est plus proposé.',
+  ESPER_VARIANT_NOT_FOUND: 'Cette taille ou cette couleur n’est plus proposée.',
+  ESPER_TERMS_NOT_ACCEPTED: 'Merci d’accepter les conditions générales de vente pour valider votre commande.',
+  ESPER_UNSUPPORTED_COUNTRY: 'La livraison est possible uniquement en France métropolitaine.',
+  ESPER_UNSUPPORTED_POSTAL_CODE: 'La livraison est possible uniquement en France métropolitaine (Corse comprise).',
+  ESPER_ORDER_TOTAL_TOO_LOW: 'Le montant de la commande est trop faible pour être réglé en ligne.',
+  ESPER_ORDER_NOT_FOUND: 'Commande introuvable.',
+  ESPER_ORDER_NOT_PAYABLE: 'Cette commande ne peut plus être payée (délai de réservation dépassé ou paiement déjà effectué).',
+  ESPER_PAYMENT_NOT_CONFIGURED: 'Le paiement est momentanément indisponible. Merci de réessayer un peu plus tard.',
+  ESPER_PAYMENT_UNAVAILABLE: 'Le paiement est momentanément indisponible. Merci de réessayer dans quelques instants.',
+  ESPER_INVALID_TOKEN: 'Ce lien a expiré ou n’est plus valide. Demandez-en un nouveau.',
+  ESPER_PAGE_NOT_FOUND: 'Cette page est introuvable.',
+  ESPER_INVALID_CONTACT_MESSAGE: 'Votre message n’a pas pu être envoyé. Merci de vérifier votre saisie.',
+  ESPER_PROMO_NOT_FOUND: 'Ce code promo n’existe pas.',
+  ESPER_PROMO_INACTIVE: 'Ce code promo n’est plus actif.',
+  ESPER_PROMO_NOT_STARTED: 'Ce code promo n’est pas encore valable.',
+  ESPER_PROMO_EXPIRED: 'Ce code promo a expiré.',
+  ESPER_PROMO_EXHAUSTED: 'Ce code promo a atteint son nombre maximal d’utilisations.',
+  ESPER_PROMO_MIN_ORDER: 'Le montant de votre panier est insuffisant pour utiliser ce code promo.',
 };
+
+/** Message français d'un code d'erreur métier (ex. `promoError` d'un devis), sinon `fallback`. */
+export function messageForCode(code: string | null | undefined, fallback = 'Une erreur est survenue. Merci de réessayer.'): string {
+  return (code && CODE_MESSAGES[code]) || fallback;
+}
 
 export interface ParsedApiError {
   status: number;

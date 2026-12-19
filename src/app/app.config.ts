@@ -16,8 +16,9 @@ registerLocaleData(localeFr, 'fr-FR');
 
 /**
  * `provideClientHydration` volontairement omis (cf. socle HKOD) : le panier
- * et les comptes a rebours dependent du navigateur (localStorage, horloge) ;
- * le client re-rend la page servie par le SSR, sans risque de desynchronisation.
+ * depend du navigateur (localStorage) ; le client re-rend la page servie par
+ * le SSR, sans risque de desynchronisation. Les reponses d'API du rendu
+ * serveur sont reprises cote navigateur par `SsrTransferService`.
  */
 export const appConfig: ApplicationConfig = {
   providers: [

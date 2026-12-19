@@ -1,28 +1,30 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 
-import { PublicPack, TSHIRT_SIZES, TshirtSize } from '../models/tombola.models';
+import { CartLineRequest, CartQuote, CartQuoteLine, CartQuoteRequest } from '../models/esper.models';
+import { parseApiError } from '../utils/api-error';
+import { PUBLIC_API } from './api';
 
-/** Une ligne du panier : un pack, ses tailles de t-shirts, une quantite. */
-export interface CartLine {
-  /** `PACK_80|M,L` : deux unites aux memes tailles partagent la ligne. */
-  key: string;
-  packCode: string;
-  tshirtSizes: TshirtSize[];
-  quantity: number;
-}
+/** Une ligne du panier : une variante (SKU) et une quantité. */
+export type CartLine = CartLineRequest;
 
-export const MAX_PACKS_PER_ORDER = 50;
-const STORAGE_KEY = 'tombola_cart_v1';
-const PENDING_KEY = 'tombola_pending_order_v1';
+/** Limites du back (`EsperRules`) : 50 lignes par commande, 20 pièces par ligne. */
+export const MAX_CART_LINES = 50;
+export const MAX_QUANTITY_PER_LINE = 20;
 
+const STORAGE_KEY = 'esper_cart_v1';
+const PROMO_KEY = 'esper_promo_v1';
+const PENDING_KEY = 'esper_pending_order_v1';
+
+/** Commande créée mais pas encore payée (reprise du paiement). */
 export interface PendingOrder {
   reference: string;
   expiresAt: string;
 }
 
-function lineKey(packCode: string, sizes: readonly string[]): string {
-  return `${packCode}|${sizes.join(',')}`;
-}
+/** Pourquoi une ligne du devis bloque la commande. */
+export type CartLineIssue = 'unavailable' | 'insufficient' | null;
 
 function safeStorage(): Storage | null {
   try {
@@ -32,101 +34,192 @@ function safeStorage(): Storage | null {
   }
 }
 
+/** Le back normalise les SKU en majuscules : on fait de même pour rapprocher devis et panier. */
+function normalizeSku(sku: string): string {
+  return sku.trim().toUpperCase();
+}
+
+function clampQuantity(quantity: number): number {
+  return Math.max(0, Math.min(Math.floor(quantity), MAX_QUANTITY_PER_LINE));
+}
+
+export function lineIssue(line: CartQuoteLine): CartLineIssue {
+  if (!line.available && line.availableQuantity <= 0) {
+    return 'unavailable';
+  }
+  if (!line.available || line.availableQuantity < line.quantity) {
+    return 'insufficient';
+  }
+  return null;
+}
+
 /**
- * Panier persiste dans `localStorage` (try/catch : navigation privee, stockage
- * bloque). SSR-safe : rien n'est lu cote serveur ; les composants appellent
- * `restore()` apres le premier rendu navigateur.
+ * Panier de la boutique.
+ *
+ * - Lignes `{ sku, quantity }` persistées dans `localStorage` sous
+ *   `esper_cart_v1` (try/catch : navigation privée, stockage bloqué).
+ * - Compatible SSR : rien n'est lu côté serveur ; l'en-tête appelle
+ *   `restore()` après le premier rendu navigateur.
+ * - Les prix ne sont jamais stockés : `refreshQuote()` demande le devis à
+ *   `POST /public/cart/quote` (prix, disponibilité, remise, livraison).
  */
 @Injectable({ providedIn: 'root' })
 export class CartService {
+  private readonly http = inject(HttpClient);
+
   private readonly linesSignal = signal<CartLine[]>([]);
-  private restored = false;
+  private readonly promoSignal = signal<string | null>(null);
+  private readonly restoredSignal = signal(false);
 
   readonly lines = this.linesSignal.asReadonly();
+  /** Code promo saisi (pas forcément valide : voir `quote().promoError`). */
+  readonly promoCode = this.promoSignal.asReadonly();
+  /** `true` une fois le stockage lu (toujours `false` côté serveur). */
+  readonly restored = this.restoredSignal.asReadonly();
+  /** Nombre total de pièces (compteur de l'en-tête). */
   readonly count = computed(() => this.linesSignal().reduce((n, l) => n + l.quantity, 0));
-  readonly isEmpty = computed(() => this.count() === 0);
+  readonly isEmpty = computed(() => this.linesSignal().length === 0);
+
+  /** Dernier devis reçu ; `null` tant qu'aucun devis n'a abouti ou si le panier est vide. */
+  readonly quote = signal<CartQuote | null>(null);
+  readonly quoteLoading = signal(false);
+  /** Message d'erreur du dernier devis (API injoignable…), sinon `null`. */
+  readonly quoteError = signal<string | null>(null);
+
+  /** Au moins une ligne du devis empêche de commander. */
+  readonly hasIssues = computed(() => (this.quote()?.lines ?? []).some((l) => lineIssue(l) !== null));
+
+  private quoteSub: Subscription | null = null;
 
   restore(): void {
-    if (this.restored) {
+    if (this.restoredSignal()) {
       return;
     }
-    this.restored = true;
     const storage = safeStorage();
-    if (!storage) {
-      return;
-    }
-    try {
-      const raw = storage.getItem(STORAGE_KEY);
-      const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-      if (Array.isArray(parsed)) {
-        const lines: CartLine[] = [];
-        for (const item of parsed) {
-          const l = item as Partial<CartLine>;
-          if (typeof l.packCode !== 'string' || typeof l.quantity !== 'number' || l.quantity < 1) {
-            continue;
+    if (storage) {
+      try {
+        const raw = storage.getItem(STORAGE_KEY);
+        const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+        if (Array.isArray(parsed)) {
+          const merged = new Map<string, number>();
+          for (const item of parsed) {
+            const l = item as Partial<CartLine> | null;
+            if (!l || typeof l.sku !== 'string' || !l.sku.trim() || typeof l.quantity !== 'number') {
+              continue;
+            }
+            const sku = normalizeSku(l.sku);
+            const quantity = clampQuantity((merged.get(sku) ?? 0) + l.quantity);
+            if (quantity > 0) {
+              merged.set(sku, quantity);
+            }
           }
-          const sizes = (Array.isArray(l.tshirtSizes) ? l.tshirtSizes : []).filter((s): s is TshirtSize =>
-            TSHIRT_SIZES.includes(s as TshirtSize),
-          );
-          lines.push({ key: lineKey(l.packCode, sizes), packCode: l.packCode, tshirtSizes: sizes, quantity: Math.floor(l.quantity) });
+          this.linesSignal.set([...merged].slice(0, MAX_CART_LINES).map(([sku, quantity]) => ({ sku, quantity })));
         }
-        this.linesSignal.set(lines);
+        const promo = storage.getItem(PROMO_KEY);
+        this.promoSignal.set(promo && promo.trim() ? promo.trim().toUpperCase() : null);
+      } catch {
+        // Contenu illisible : on repart d'un panier vide.
       }
-    } catch {
-      // Contenu illisible : on repart d'un panier vide.
     }
+    this.restoredSignal.set(true);
   }
 
-  /** Ajoute `quantity` packs ; renvoie le nombre reellement ajoute (plafond 50). */
-  add(packCode: string, tshirtSizes: TshirtSize[], quantity = 1): number {
-    const room = MAX_PACKS_PER_ORDER - this.count();
-    const n = Math.max(0, Math.min(quantity, room));
-    if (n === 0) {
+  quantityOf(sku: string): number {
+    const key = normalizeSku(sku);
+    return this.linesSignal().find((l) => l.sku === key)?.quantity ?? 0;
+  }
+
+  /** Ajoute `quantity` pièces d'une variante ; renvoie le nombre réellement ajouté (plafonds du back). */
+  add(sku: string, quantity = 1): number {
+    this.restore();
+    const key = normalizeSku(sku);
+    const lines = [...this.linesSignal()];
+    const index = lines.findIndex((l) => l.sku === key);
+    const current = index >= 0 ? lines[index].quantity : 0;
+    if (index < 0 && lines.length >= MAX_CART_LINES) {
       return 0;
     }
-    const key = lineKey(packCode, tshirtSizes);
-    const lines = [...this.linesSignal()];
-    const existing = lines.findIndex((l) => l.key === key);
-    if (existing >= 0) {
-      lines[existing] = { ...lines[existing], quantity: lines[existing].quantity + n };
+    const next = clampQuantity(current + Math.max(0, quantity));
+    if (next === current) {
+      return 0;
+    }
+    if (index >= 0) {
+      lines[index] = { sku: key, quantity: next };
     } else {
-      lines.push({ key, packCode, tshirtSizes: [...tshirtSizes], quantity: n });
+      lines.push({ sku: key, quantity: next });
     }
     this.commit(lines);
-    return n;
+    return next - current;
   }
 
-  setQuantity(key: string, quantity: number): void {
-    const others = this.count() - (this.linesSignal().find((l) => l.key === key)?.quantity ?? 0);
-    const q = Math.max(0, Math.min(Math.floor(quantity), MAX_PACKS_PER_ORDER - others));
-    const lines = this.linesSignal()
-      .map((l) => (l.key === key ? { ...l, quantity: q } : l))
-      .filter((l) => l.quantity > 0);
-    this.commit(lines);
+  /** Fixe la quantité d'une ligne ; 0 la supprime. */
+  setQuantity(sku: string, quantity: number): void {
+    const key = normalizeSku(sku);
+    const q = clampQuantity(quantity);
+    this.commit(
+      this.linesSignal()
+        .map((l) => (l.sku === key ? { ...l, quantity: q } : l))
+        .filter((l) => l.quantity > 0),
+    );
   }
 
-  remove(key: string): void {
-    this.commit(this.linesSignal().filter((l) => l.key !== key));
+  remove(sku: string): void {
+    const key = normalizeSku(sku);
+    this.commit(this.linesSignal().filter((l) => l.sku !== key));
   }
 
+  /** Vide le panier et oublie le code promo (commande payée). */
   clear(): void {
+    this.setPromoCode(null);
     this.commit([]);
   }
 
-  /** Retire les lignes dont le pack n'existe plus / n'est plus actif. */
-  prune(packs: readonly PublicPack[]): void {
-    const codes = new Set(packs.map((p) => p.code));
-    const kept = this.linesSignal().filter((l) => codes.has(l.packCode));
-    if (kept.length !== this.linesSignal().length) {
-      this.commit(kept);
+  setPromoCode(code: string | null): void {
+    const value = code && code.trim() ? code.trim().toUpperCase() : null;
+    this.promoSignal.set(value);
+    const storage = safeStorage();
+    try {
+      if (value) {
+        storage?.setItem(PROMO_KEY, value);
+      } else {
+        storage?.removeItem(PROMO_KEY);
+      }
+    } catch {
+      // Stockage bloqué : le code reste en mémoire.
     }
   }
 
-  /** Items de `POST /public/orders/checkout` : une entree par pack (quantite depliee). */
-  toCheckoutItems(): { packCode: string; tshirtSizes: TshirtSize[] }[] {
-    return this.linesSignal().flatMap((l) =>
-      Array.from({ length: l.quantity }, () => ({ packCode: l.packCode, tshirtSizes: [...l.tshirtSizes] })),
-    );
+  /** Corps commun au devis et à la commande. */
+  toRequest(): CartQuoteRequest {
+    return { lines: this.linesSignal().map((l) => ({ ...l })), promoCode: this.promoSignal() };
+  }
+
+  /**
+   * Recalcule le devis du panier courant. Une demande en cours est annulée :
+   * seul le dernier état du panier compte. Ne lève jamais d'erreur (signal
+   * `quoteError`).
+   */
+  refreshQuote(): void {
+    this.quoteSub?.unsubscribe();
+    this.quoteSub = null;
+    if (this.isEmpty()) {
+      this.quote.set(null);
+      this.quoteError.set(null);
+      this.quoteLoading.set(false);
+      return;
+    }
+    this.quoteLoading.set(true);
+    this.quoteSub = this.http.post<CartQuote>(`${PUBLIC_API}/cart/quote`, this.toRequest()).subscribe({
+      next: (quote) => {
+        this.quote.set({ ...quote, lines: Array.isArray(quote?.lines) ? quote.lines : [] });
+        this.quoteError.set(null);
+        this.quoteLoading.set(false);
+      },
+      error: (err: unknown) => {
+        this.quoteError.set(parseApiError(err, 'Le détail de votre panier n’a pas pu être chargé.').message);
+        this.quoteLoading.set(false);
+      },
+    });
   }
 
   /* ---------- Commande en attente de paiement (reprise) ---------- */
@@ -162,12 +255,9 @@ export class CartService {
     this.linesSignal.set(lines);
     const storage = safeStorage();
     try {
-      storage?.setItem(
-        STORAGE_KEY,
-        JSON.stringify(lines.map(({ packCode, tshirtSizes, quantity }) => ({ packCode, tshirtSizes, quantity }))),
-      );
+      storage?.setItem(STORAGE_KEY, JSON.stringify(lines));
     } catch {
-      // Quota depasse / stockage bloque : le panier reste en memoire.
+      // Quota dépassé / stockage bloqué : le panier reste en mémoire.
     }
   }
 }

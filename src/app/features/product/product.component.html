@@ -1,0 +1,275 @@
+@switch (state()) {
+  @case ('notfound') {
+    <app-not-found />
+  }
+  @case ('error') {
+    <div class="container-page flex min-h-[56vh] flex-col items-center justify-center py-20 text-center">
+      <h1 class="text-2xl font-normal sm:text-3xl">Cet article est momentanément indisponible</h1>
+      <p class="mt-4 max-w-md font-light text-ink-600">Nous n’avons pas pu charger cette page. Merci de réessayer dans un instant.</p>
+      <div class="mt-10 flex flex-wrap justify-center gap-3">
+        <button type="button" class="btn-primary" (click)="retry()">Réessayer</button>
+        <a routerLink="/" class="btn-secondary">Retour à l’accueil</a>
+      </div>
+    </div>
+  }
+  @case ('loading') {
+    <div class="lg:container-page lg:pt-10" aria-hidden="true">
+      <div class="grid gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-14">
+        <div class="aspect-[3/4] animate-pulse bg-mist lg:aspect-[4/3]"></div>
+        <div class="space-y-4 px-5 pb-20 sm:px-8 lg:px-0 lg:pt-6">
+          <div class="h-3 w-24 bg-ink-100"></div>
+          <div class="h-8 w-3/4 bg-ink-100"></div>
+          <div class="h-5 w-20 bg-ink-100"></div>
+          <div class="!mt-10 h-12 w-full bg-ink-100"></div>
+        </div>
+      </div>
+    </div>
+    <p class="sr-only" role="status">Chargement de l’article…</p>
+  }
+  @default {
+    @if (product(); as p) {
+      <article class="pb-20 sm:pb-28 lg:container-page lg:pt-8">
+        <!-- Fil d'Ariane (ordinateur) -->
+        @if (universe(); as u) {
+          <nav aria-label="Fil d’Ariane" class="mb-6 hidden text-xs uppercase tracking-[0.1em] text-ink-500 lg:block">
+            <ol class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <li><a routerLink="/" class="text-ink-500 no-underline hover:text-ink">Accueil</a></li>
+              <li aria-hidden="true">/</li>
+              <li><a [routerLink]="['/', u.slug]" class="text-ink-500 no-underline hover:text-ink">{{ u.label }}</a></li>
+              @if (p.categorySlug && p.categoryName) {
+                <li aria-hidden="true">/</li>
+                <li><a [routerLink]="['/', u.slug, p.categorySlug]" class="text-ink-500 no-underline hover:text-ink">{{ p.categoryName }}</a></li>
+              }
+            </ol>
+          </nav>
+        }
+
+        <div class="grid gap-7 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-14">
+          <!-- Galerie -->
+          <div class="relative">
+            @if (images().length > 1) {
+              <!-- Mobile : carrousel à défilement horizontal -->
+              <ul
+                class="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
+                aria-label="Photos de l’article"
+                tabindex="0"
+                (scroll)="onGalleryScroll($event)"
+              >
+                @for (image of images(); track image; let i = $index) {
+                  <li class="w-full shrink-0 snap-center">
+                    <app-visual [src]="image" [alt]="p.name + ' — photo ' + (i + 1)" ratio="3 / 4" label="Visuel produit" [eager]="i === 0" />
+                  </li>
+                }
+              </ul>
+              <p class="pointer-events-none absolute bottom-3 right-3 bg-white/85 px-2 py-1 text-[11px] tabular-nums tracking-[0.1em] text-ink lg:hidden" aria-hidden="true">
+                {{ slide() + 1 }} / {{ images().length }}
+              </p>
+              <!-- Ordinateur : grille -->
+              <ul class="hidden grid-cols-2 gap-2 lg:grid" aria-label="Photos de l’article">
+                @for (image of images(); track image; let i = $index) {
+                  <li [class.col-span-2]="images().length % 2 === 1 && i === 0">
+                    <app-visual
+                      [src]="image"
+                      [alt]="p.name + ' — photo ' + (i + 1)"
+                      [ratio]="images().length % 2 === 1 && i === 0 ? '4 / 3' : '3 / 4'"
+                      label="Visuel produit"
+                      [eager]="i === 0"
+                    />
+                  </li>
+                }
+              </ul>
+            } @else {
+              <app-visual class="lg:hidden" [src]="images()[0]" [alt]="p.name" ratio="3 / 4" label="Visuel produit" [eager]="true" />
+              <app-visual class="!hidden lg:!block" [src]="images()[0]" [alt]="p.name" ratio="4 / 5" label="Visuel produit" [eager]="true" />
+            }
+            <div class="absolute left-3 top-3">
+              @if (soldOut()) {
+                <span class="badge-soldout">Épuisé</span>
+              } @else if (p.isNew) {
+                <span class="badge-new">Nouveau</span>
+              }
+            </div>
+          </div>
+
+          <!-- Informations et achat -->
+          <div class="px-5 sm:px-8 lg:sticky lg:top-24 lg:px-0">
+            @if (p.categoryName) {
+              <p class="eyebrow">{{ p.categoryName }}</p>
+            }
+            <h1 class="mt-2 text-2xl font-normal sm:text-3xl">{{ p.name }}</h1>
+            <p class="mt-3 text-lg">
+              <span [class.text-esper]="onSale()">{{ formatEuros(p.priceCents, true) }}</span>
+              @if (onSale()) {
+                <span class="sr-only">au lieu de</span>
+                <s class="ml-2.5 text-base text-ink-400">{{ formatEuros(p.compareAtPriceCents, true) }}</s>
+              }
+            </p>
+
+            <!-- Couleur -->
+            @if (colors().length) {
+              <div class="mt-8">
+                <p class="text-xs uppercase tracking-[0.1em] text-ink-500">
+                  Couleur @if (selectedColor()) {<span class="text-ink">: {{ selectedColor() }}</span>}
+                </p>
+                @if (colors().length > 1) {
+                  <ul class="mt-3 flex flex-wrap gap-2.5">
+                    @for (color of colors(); track color.name) {
+                      <li>
+                        <button
+                          type="button"
+                          class="relative flex h-10 w-10 items-center justify-center rounded-full border transition-colors duration-200"
+                          [class]="selectedColor() === color.name ? 'border-ink' : 'border-transparent hover:border-ink-300'"
+                          [attr.aria-pressed]="selectedColor() === color.name"
+                          [attr.aria-label]="color.name + (color.available ? '' : ' (épuisé)')"
+                          [attr.title]="color.name"
+                          (click)="selectColor(color.name)"
+                        >
+                          <span class="h-7 w-7 rounded-full border border-ink-200" [style.background-color]="color.hex" [class.opacity-40]="!color.available"></span>
+                          @if (!color.available) {
+                            <span class="absolute left-1/2 top-1/2 h-px w-8 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-ink-500" aria-hidden="true"></span>
+                          }
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+
+            <!-- Taille -->
+            @if (sizes().length) {
+              <div class="mt-7">
+                <div class="flex items-baseline justify-between gap-4">
+                  <p class="text-xs uppercase tracking-[0.1em] text-ink-500">
+                    Taille @if (selectedSize()) {<span class="text-ink">: {{ selectedSize() }}</span>}
+                  </p>
+                  <button
+                    #guideTrigger
+                    type="button"
+                    class="inline-flex items-center gap-1.5 text-xs text-ink-600 underline decoration-ink-300 underline-offset-4 transition-colors duration-200 hover:text-ink hover:decoration-ink"
+                    aria-haspopup="dialog"
+                    (click)="openGuide()"
+                  >
+                    <lucide-icon [img]="icRuler" [size]="14" [strokeWidth]="1.25" aria-hidden="true" /> Guide des tailles
+                  </button>
+                </div>
+                <ul class="mt-3 flex flex-wrap gap-2">
+                  @for (v of sizes(); track v.sku) {
+                    <li>
+                      <button
+                        type="button"
+                        class="inline-flex h-12 min-w-[52px] items-center justify-center border px-3.5 text-sm transition-colors duration-200"
+                        [class]="
+                          !v.available
+                            ? 'cursor-not-allowed border-ink-200 text-ink-400 line-through'
+                            : selectedSize() === v.size
+                              ? 'border-ink bg-ink text-white'
+                              : 'border-ink-300 text-ink hover:border-ink'
+                        "
+                        [disabled]="!v.available"
+                        [attr.aria-pressed]="selectedSize() === v.size"
+                        (click)="selectSize(v)"
+                      >
+                        {{ v.size }}
+                        @if (!v.available) {
+                          <span class="sr-only">(indisponible)</span>
+                        }
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            <!-- Disponibilité -->
+            <p class="mt-5 min-h-[20px] text-sm" aria-live="polite">
+              @if (soldOut()) {
+                <span class="text-ink-500">Cet article est actuellement épuisé.</span>
+              } @else if (variant()) {
+                @if (variant()?.lowStock) {
+                  <span class="text-flame-600">Plus que quelques pièces</span>
+                } @else {
+                  <span class="inline-flex items-center gap-2 text-esper"><span class="h-1.5 w-1.5 rounded-full bg-esper" aria-hidden="true"></span> En stock</span>
+                }
+              }
+            </p>
+
+            <!-- Ajout au panier -->
+            <button type="button" class="btn-primary mt-4 w-full !min-h-[56px] !text-[13px]" [disabled]="!canAdd()" (click)="addToCart()">
+              @if (added() === 'added') {
+                <lucide-icon [img]="icCheck" [size]="17" aria-hidden="true" />
+              }
+              {{ buttonLabel() }}
+            </button>
+            <div class="min-h-[28px] pt-3 text-sm" role="status">
+              @if (added() === 'added') {
+                <span class="text-ink-600">Article ajouté. </span><a routerLink="/panier">Voir le panier</a>
+              } @else if (added() === 'max') {
+                <span class="text-ink-600">Quantité maximale atteinte pour cet article ({{ maxPerLine }} pièces). </span><a routerLink="/panier">Voir le panier</a>
+              }
+            </div>
+
+            <!-- Description -->
+            @if (p.description) {
+              <div class="mt-7 border-t border-line pt-7">
+                <h2 class="eyebrow mb-3">Description</h2>
+                <p class="whitespace-pre-line font-light leading-[1.75] text-ink-700">{{ p.description }}</p>
+              </div>
+            }
+
+            <!-- Livraison, retours, engagement -->
+            <dl class="mt-7 divide-y divide-line border-y border-line text-sm">
+              <div class="py-4">
+                <dt class="eyebrow mb-1.5">Livraison</dt>
+                <dd class="font-light text-ink-700">{{ shippingText() }}</dd>
+              </div>
+              <div class="py-4">
+                <dt class="eyebrow mb-1.5">Retours et échanges</dt>
+                <dd class="font-light text-ink-700">
+                  Les conditions de retour et d’échange sont détaillées sur la page
+                  <a routerLink="/livraison-retours">Livraison et retours</a>.
+                </dd>
+              </div>
+              <div class="py-4">
+                <dt class="eyebrow mb-1.5 !text-esper">Engagement</dt>
+                <dd class="font-light text-ink-700">
+                  {{ shop().associationPercent }} % du chiffre d’affaires reversés à des associations.
+                  <a routerLink="/notre-histoire">Notre histoire</a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </article>
+
+      <!-- Guide des tailles : panneau latéral -->
+      @if (guideOpen()) {
+        <div class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-labelledby="guide-titre">
+          <div class="absolute inset-0 animate-fade-in bg-ink/40" (click)="closeGuide()"></div>
+          <aside class="absolute inset-y-0 right-0 flex w-full max-w-md animate-fade-in flex-col bg-white shadow-lift">
+            <div class="flex h-14 shrink-0 items-center justify-between border-b border-line pl-6 pr-2.5 md:h-[68px]">
+              <h2 id="guide-titre" class="text-xs font-medium uppercase tracking-label">Guide des tailles</h2>
+              <button #guideClose type="button" class="icon-btn" aria-label="Fermer le guide des tailles" (click)="closeGuide()">
+                <lucide-icon [img]="icClose" [size]="22" [strokeWidth]="1.25" aria-hidden="true" />
+              </button>
+            </div>
+            <div class="overflow-y-auto px-6 py-8">
+              <p class="eyebrow">{{ p.name }}</p>
+              @if (p.sizeGuide) {
+                <app-markdown class="mt-5" [source]="p.sizeGuide" />
+              } @else {
+                <p class="mt-5 font-light leading-[1.75] text-ink-700">
+                  Le guide des tailles de cet article sera bientôt disponible.
+                </p>
+                <p class="mt-4 font-light leading-[1.75] text-ink-700">
+                  Vous hésitez entre deux tailles ? Écrivez-nous, nous vous conseillons volontiers.
+                </p>
+                <a routerLink="/contact" class="btn-secondary mt-8" (click)="closeGuide()">Nous contacter</a>
+              }
+            </div>
+          </aside>
+        </div>
+      }
+    }
+  }
+}

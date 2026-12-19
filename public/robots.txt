@@ -1,8 +1,10 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /panier
 Disallow: /commande
 Disallow: /paiement
-Disallow: /mes-participations
+Disallow: /mes-commandes
+Disallow: /recherche
 
-Sitemap: https://tombola.fr/sitemap.xml
+Sitemap: https://espercircle.com/sitemap.xml

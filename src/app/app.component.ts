@@ -12,7 +12,7 @@ import { SiteHeaderComponent } from './shared/layout/site-header.component';
   imports: [RouterOutlet, SiteHeaderComponent, SiteFooterComponent],
   template: `
     @if (!isAdmin) {
-      <a href="#contenu" class="sr-only-focusable fixed left-3 top-3 z-50 rounded-full bg-ink px-4 py-2 text-sm text-white">
+      <a href="#contenu" class="sr-only-focusable fixed left-3 top-3 z-[60] bg-esper px-4 py-2.5 text-xs font-medium uppercase tracking-label text-white no-underline">
         Aller au contenu
       </a>
       <app-site-header />

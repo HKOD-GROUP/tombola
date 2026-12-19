@@ -1,83 +1,137 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, computed, inject, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BadgeCheck, Gavel, Headset, Lock, LucideAngularModule } from 'lucide-angular';
 
-import { GameService } from '../../core/services/game.service';
+import { ShopService } from '../../core/services/shop.service';
 import { BrandMarkComponent } from '../components/brand-mark.component';
-import { PaymentLogosComponent } from '../components/payment-logos.component';
 
+/**
+ * Pied de page : Notre histoire, contact, livraison et retours, FAQ, mentions
+ * légales, CGV, confidentialité, gestion des cookies ; liens sociaux affichés
+ * seulement s'ils sont renseignés dans les réglages de la boutique.
+ */
 @Component({
   selector: 'app-site-footer',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, BrandMarkComponent, PaymentLogosComponent],
+  imports: [RouterLink, BrandMarkComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <footer class="on-dark bg-black text-white">
-      <!-- Reassurance -->
-      <section class="container-page py-12 sm:py-14" aria-label="Nos engagements">
-        <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
-          @for (item of promises; track item.title) {
-            <li class="flex flex-col items-center rounded-lg bg-[#1b1b1e] px-3 py-6 text-center sm:px-5">
-              <span class="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-black">
-                <lucide-icon [img]="item.icon" [size]="22" aria-hidden="true" />
-              </span>
-              <h2 class="text-[15px] leading-5 !text-white">{{ item.title }}</h2>
-              <p class="mt-1.5 text-[12.5px] leading-[18px] text-white/70">{{ item.text }}</p>
-            </li>
-          }
-        </ul>
-      </section>
+    <footer class="on-dark bg-esper text-white">
+      <div class="container-page grid gap-12 py-16 sm:py-20 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-10">
+        <div>
+          <app-brand-mark [size]="30" />
+          <p class="mt-6 max-w-xs text-lg font-light leading-relaxed text-white">{{ shop.view().slogan }}</p>
+          <p class="mt-3 max-w-xs text-sm font-light text-white/70">
+            {{ shop.view().associationPercent }} % du chiffre d’affaires reversés à des associations.
+          </p>
+        </div>
 
-      <div class="border-t border-white/20">
-        <div class="container-page grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <app-brand-mark [size]="26" />
-            <p class="mt-4 max-w-xs text-sm text-white/75">
-              Des packs de produits qui donnent droit à des participations au tirage. {{ game.associationPercent() }} % du montant des
-              packs reversés à l’association {{ game.associationName() }}.
-            </p>
-            <img src="img/logo-les-oublies.png" [alt]="'Logo de l’association ' + game.associationName()" width="96" height="84" class="mt-5 h-auto w-24" loading="lazy" />
-            <p class="mt-4 text-xs text-white/55">
-              Jeu réservé aux personnes majeures résidant en France métropolitaine. Règlement déposé chez un commissaire de justice.
-            </p>
-          </div>
-          <nav aria-label="Menu du site">
-            <h2 class="mb-4 font-sans text-sm font-semibold normal-case not-italic !text-white">Menu</h2>
-            <ul class="space-y-2.5 text-sm">
-              <li><a routerLink="/" class="text-white/75 no-underline hover:text-white">Accueil</a></li>
-              <li><a routerLink="/" fragment="participer" class="text-white/75 no-underline hover:text-white">Participer</a></li>
-              <li><a routerLink="/le-jeu" class="text-white/75 no-underline hover:text-white">Le jeu &amp; l’association</a></li>
-              <li><a routerLink="/mes-participations" class="text-white/75 no-underline hover:text-white">Mes participations</a></li>
-            </ul>
-          </nav>
-          <nav aria-label="Informations légales">
-            <h2 class="mb-4 font-sans text-sm font-semibold normal-case not-italic !text-white">Légal</h2>
-            <ul class="space-y-2.5 text-sm">
-              <li><a routerLink="/reglement" class="text-white/75 no-underline hover:text-white">Règlement du jeu</a></li>
-              <li><a routerLink="/cgv" class="text-white/75 no-underline hover:text-white">Conditions générales de vente</a></li>
-              <li><a routerLink="/mentions-legales" class="text-white/75 no-underline hover:text-white">Mentions légales</a></li>
-              <li><a routerLink="/confidentialite" class="text-white/75 no-underline hover:text-white">Politique de confidentialité</a></li>
-            </ul>
-          </nav>
-        </div>
-        <div class="container-page">
-          <div class="flex flex-col-reverse gap-4 border-t border-white/20 py-6 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-xs text-white/55">© {{ year }} {{ game.gameName() }} — paiement sécurisé, livraison en France métropolitaine.</p>
-            <app-payment-logos />
-          </div>
-        </div>
+        <nav aria-labelledby="pied-maison">
+          <h2 id="pied-maison" class="mb-5 text-xs font-medium uppercase tracking-label !text-white/60">La maison</h2>
+          <ul class="space-y-3 text-sm">
+            <li><a routerLink="/notre-histoire" class="footer-link">Notre histoire</a></li>
+            <li><a routerLink="/contact" class="footer-link">Nous contacter</a></li>
+            @for (social of socials(); track social.label) {
+              <li>
+                <a [href]="social.url" target="_blank" rel="noopener noreferrer" class="footer-link">{{ social.label }}</a>
+              </li>
+            }
+          </ul>
+        </nav>
+
+        <nav aria-labelledby="pied-aide">
+          <h2 id="pied-aide" class="mb-5 text-xs font-medium uppercase tracking-label !text-white/60">Aide</h2>
+          <ul class="space-y-3 text-sm">
+            <li><a routerLink="/livraison-retours" class="footer-link">Livraison et retours</a></li>
+            <li><a routerLink="/faq" class="footer-link">FAQ</a></li>
+            <li><a routerLink="/mes-commandes" class="footer-link">Suivre ma commande</a></li>
+          </ul>
+        </nav>
+
+        <nav aria-labelledby="pied-legal">
+          <h2 id="pied-legal" class="mb-5 text-xs font-medium uppercase tracking-label !text-white/60">Informations</h2>
+          <ul class="space-y-3 text-sm">
+            <li><a routerLink="/mentions-legales" class="footer-link">Mentions légales</a></li>
+            <li><a routerLink="/cgv" class="footer-link">Conditions générales de vente</a></li>
+            <li><a routerLink="/confidentialite" class="footer-link">Confidentialité</a></li>
+            <li>
+              <button type="button" class="footer-link text-left" aria-haspopup="dialog" (click)="openCookies()">Gestion des cookies</button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <div class="border-t border-white/15">
+        <p class="container-page py-6 text-xs font-light text-white/60">© {{ year }} {{ shop.view().shopName }}. Tous droits réservés.</p>
       </div>
     </footer>
+
+    <dialog
+      #cookies
+      class="m-auto w-[calc(100%-2.5rem)] max-w-md bg-white p-8 text-ink backdrop:bg-ink/40"
+      aria-labelledby="cookies-titre"
+      (click)="onDialogClick($event)"
+    >
+      <h2 id="cookies-titre" class="text-xl">Gestion des cookies</h2>
+      <div class="mt-4 space-y-3 text-sm font-light leading-relaxed text-ink-700">
+        <p>
+          Ce site n’utilise ni cookie publicitaire ni outil de suivi d’audience. Seuls des éléments strictement nécessaires à son
+          fonctionnement sont enregistrés sur votre appareil : le contenu de votre panier et, le cas échéant, votre commande en cours.
+        </p>
+        <p>
+          Lors du paiement, notre prestataire de paiement sécurisé peut déposer des cookies techniques de prévention de la fraude. Ces
+          éléments ne nécessitent pas de consentement.
+        </p>
+        <p>
+          Pour en savoir plus, consultez notre
+          <a routerLink="/confidentialite" (click)="cookies.close()">politique de confidentialité</a>.
+        </p>
+      </div>
+      <button type="button" class="btn-primary mt-7 w-full" (click)="cookies.close()">J’ai compris</button>
+    </dialog>
+  `,
+  styles: `
+    .footer-link {
+      color: rgba(255, 255, 255, 0.85);
+      font-weight: 300;
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .footer-link:hover {
+      color: #fff;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
   `,
 })
 export class SiteFooterComponent {
-  readonly game = inject(GameService);
+  readonly shop = inject(ShopService);
   readonly year = new Date().getFullYear();
 
-  readonly promises = [
-    { icon: Lock, title: 'Sécurisé', text: 'Paiement chiffré. Tes coordonnées bancaires ne passent pas par nos serveurs.' },
-    { icon: BadgeCheck, title: 'Garantie', text: 'Chaque commande payée est expédiée, numéros de participation envoyés par e-mail.' },
-    { icon: Gavel, title: 'Encadré', text: 'Règlement déposé et tirage au sort réalisés par un commissaire de justice.' },
-    { icon: Headset, title: 'Support', text: 'Une question sur ta commande ? Retrouve-la à tout moment dans « Mes participations ».' },
-  ];
+  private readonly cookiesDialog = viewChild.required<ElementRef<HTMLDialogElement>>('cookies');
+
+  /** Réseaux sociaux renseignés dans les réglages (aucun lien sinon). */
+  readonly socials = computed(() => {
+    const shop = this.shop.view();
+    return [
+      { label: 'Instagram', url: shop.instagramUrl },
+      { label: 'TikTok', url: shop.tiktokUrl },
+      { label: 'Facebook', url: shop.facebookUrl },
+    ].filter((s): s is { label: string; url: string } => !!s.url && /^https?:\/\//i.test(s.url));
+  });
+
+  openCookies(): void {
+    this.cookiesDialog().nativeElement.showModal();
+  }
+
+  /** Clic sur le voile (hors du contenu) : fermeture. */
+  onDialogClick(event: MouseEvent): void {
+    const dialog = this.cookiesDialog().nativeElement;
+    if (event.target === dialog) {
+      const rect = dialog.getBoundingClientRect();
+      const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
+      if (!inside) {
+        dialog.close();
+      }
+    }
+  }
 }

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import bootstrap from './src/main.server';
 import { environment } from './src/environments/environment';
-import { REQUEST_COOKIES } from './src/app/core/tokens/platform.tokens';
+import { REQUEST_COOKIES, SSR_RESPONSE_STATUS, SsrResponseStatus } from './src/app/core/tokens/platform.tokens';
 
 /**
  * Parcours prives ou transactionnels : le rendu serveur n'y apporte rien
@@ -16,19 +16,32 @@ import { REQUEST_COOKIES } from './src/app/core/tokens/platform.tokens';
  */
 const CSR_ONLY_PATTERNS: readonly RegExp[] = [
   /^\/admin(\/|$)/,
+  /^\/panier(\/|$)/,
   /^\/commande(\/|$)/,
   /^\/paiement(\/|$)/,
-  /^\/mes-participations(\/|$)/,
+  /^\/mes-commandes(\/|$)/,
 ];
 
 /** Pages publiques dont le HTML anonyme est mis en cache memoire (60 s). */
 const CACHEABLE_PATTERNS: readonly RegExp[] = [
   /^\/$/,
-  /^\/(le-jeu|reglement|mentions-legales|cgv|confidentialite)$/,
+  /^\/(notre-histoire|contact|livraison-retours|faq|mentions-legales|cgv|confidentialite)$/,
+];
+
+/**
+ * Pages rendues par le serveur sans cache : catalogue (univers, categorie,
+ * fiche produit, recherche — stock et prix a jour) et page d'attente du
+ * concours (depend de `contestEnabled`).
+ */
+const SSR_UNCACHED_PATTERNS: readonly RegExp[] = [
+  /^\/(homme|femme|enfant)(\/[a-z0-9-]+)?$/,
+  /^\/produit\/[a-z0-9-]+$/,
+  /^\/recherche$/,
+  /^\/jeu-concours$/,
 ];
 
 /** Routes connues de l'application : tout le reste est servi en 404. */
-const KNOWN_ROUTE_PATTERNS: readonly RegExp[] = [...CACHEABLE_PATTERNS, ...CSR_ONLY_PATTERNS];
+const KNOWN_ROUTE_PATTERNS: readonly RegExp[] = [...CACHEABLE_PATTERNS, ...SSR_UNCACHED_PATTERNS, ...CSR_ONLY_PATTERNS];
 
 const CACHE_MAX_ENTRIES = 50;
 const CACHE_TTL_MS = 60_000;
@@ -75,15 +88,20 @@ const SITE_URL = environment.siteUrl.replace(/\/+$/, '');
 
 const SITEMAP_PAGES: readonly { path: string; changefreq: string; priority: string }[] = [
   { path: '/', changefreq: 'daily', priority: '1.0' },
-  { path: '/le-jeu', changefreq: 'monthly', priority: '0.7' },
-  { path: '/reglement', changefreq: 'monthly', priority: '0.5' },
+  { path: '/homme', changefreq: 'daily', priority: '0.9' },
+  { path: '/femme', changefreq: 'daily', priority: '0.9' },
+  { path: '/enfant', changefreq: 'daily', priority: '0.9' },
+  { path: '/notre-histoire', changefreq: 'monthly', priority: '0.7' },
+  { path: '/contact', changefreq: 'yearly', priority: '0.4' },
+  { path: '/livraison-retours', changefreq: 'monthly', priority: '0.4' },
+  { path: '/faq', changefreq: 'monthly', priority: '0.4' },
   { path: '/cgv', changefreq: 'yearly', priority: '0.2' },
   { path: '/mentions-legales', changefreq: 'yearly', priority: '0.1' },
   { path: '/confidentialite', changefreq: 'yearly', priority: '0.1' },
 ];
 
 /** Derniere modification editoriale des pages (a mettre a jour a la main). */
-const SITEMAP_LASTMOD = '2026-10-03';
+const SITEMAP_LASTMOD = '2026-12-17';
 
 const SITEMAP_XML =
   `<?xml version="1.0" encoding="UTF-8"?>\n` +
@@ -148,11 +166,6 @@ export function app(): express.Express {
     res.sendFile(file, { dotfiles: 'allow' });
   });
 
-  // Ancienne boutique : le parcours d'achat est desormais integre a l'accueil.
-  server.get(['/participer', '/participer/'], (_req: Request, res: Response) => {
-    res.redirect(301, '/#participer');
-  });
-
   // Bundles hashes (`*.js`, `*.css` a la racine) immuables : un an. Le reste
   // (favicon, manifest, robots, images) : pas de cache long.
   server.get(
@@ -185,6 +198,9 @@ export function app(): express.Express {
       }
     }
 
+    // Les pages du catalogue y écrivent 404 (produit ou catégorie inexistants) ou 503 (API injoignable).
+    const ssrStatus: SsrResponseStatus = { code: 200 };
+
     commonEngine
       .render({
         bootstrap,
@@ -194,10 +210,11 @@ export function app(): express.Express {
         providers: [
           { provide: APP_BASE_HREF, useValue: baseUrl },
           { provide: REQUEST_COOKIES, useValue: headers.cookie ?? null },
+          { provide: SSR_RESPONSE_STATUS, useValue: ssrStatus },
         ],
       })
       .then((html) => {
-        if (cacheable) {
+        if (cacheable && ssrStatus.code === 200) {
           htmlCache.set(path, html);
           res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=60');
           res.setHeader('X-Ssr-Cache', 'MISS');
@@ -206,7 +223,8 @@ export function app(): express.Express {
           res.setHeader('X-Ssr-Cache', 'BYPASS');
         }
         // Route inconnue : la page 404 de l'application, avec le bon statut.
-        res.status(known ? 200 : 404).send(html);
+        // Route connue : le statut posé par la page (200 par défaut).
+        res.status(known ? ssrStatus.code : 404).send(html);
       })
       .catch((err) => next(err));
   });

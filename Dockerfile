@@ -19,4 +19,4 @@ COPY --from=build /app/package-lock.json /app/package-lock.json
 EXPOSE 4000
 
 # Start the SSR server
-CMD ["node", "dist/tombola/server/server.mjs"]
+CMD ["node", "dist/esper/server/server.mjs"]

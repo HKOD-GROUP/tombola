@@ -9,6 +9,28 @@ import { isPlatformBrowser, isPlatformServer } from '@angular/common';
  */
 export const REQUEST_COOKIES = new InjectionToken<string | null>('REQUEST_COOKIES');
 
+/**
+ * Statut HTTP de la page en cours de rendu serveur. `server.ts` fournit un
+ * objet par requête ; une page dont la ressource n'existe pas (produit,
+ * catégorie) y écrit 404, une page dont l'API n'a pas répondu 503. Absent dans
+ * le navigateur.
+ */
+export interface SsrResponseStatus {
+  code: number;
+}
+
+export const SSR_RESPONSE_STATUS = new InjectionToken<SsrResponseStatus>('SSR_RESPONSE_STATUS');
+
+/** À appeler dans un contexte d'injection ; renvoie une fonction sans effet dans le navigateur. */
+export function injectSsrStatusSetter(): (code: number) => void {
+  const status = inject(SSR_RESPONSE_STATUS, { optional: true });
+  return (code: number) => {
+    if (status) {
+      status.code = code;
+    }
+  };
+}
+
 export function injectIsBrowser(): boolean {
   return isPlatformBrowser(inject(PLATFORM_ID));
 }

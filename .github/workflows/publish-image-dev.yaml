@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
 
 env:
-  DOCKER_IMAGE: ghcr.io/hermann93360/tombola
-  RELEASE_NAME: tombola-dev
+  DOCKER_IMAGE: ghcr.io/hermann93360/esper
+  RELEASE_NAME: esper-dev
   CHART_DIR: .helm-chart/angular-app
   VALUES_FILE: .helm-chart/angular-app/values-dev.yaml
 

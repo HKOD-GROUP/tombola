@@ -2,11 +2,11 @@
   <lucide-icon [img]="icBack" [size]="15" aria-hidden="true" /> Commandes
 </a>
 
-@if (error()) {
-  <p class="alert-error mb-4" role="alert">{{ error() }}</p>
-}
-@if (notice()) {
-  <p class="alert-success mb-4" role="status">{{ notice() }}</p>
+@if (loadError()) {
+  <div class="alert-error mb-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn-secondary btn-sm" (click)="load()">Réessayer</button>
+  </div>
 }
 
 @if (order(); as o) {
@@ -14,128 +14,173 @@
     <h1 class="font-mono">{{ o.reference }}</h1>
     <span [class]="statusBadges[o.status]">{{ statusLabels[o.status] }}</span>
     @if (o.status === 'PAID' && o.shippingStatus) {
-      <span [class]="o.shippingStatus === 'SHIPPED' ? 'badge-go' : 'badge-todo'">{{ shippingLabels[o.shippingStatus] }}</span>
+      <span [class]="o.shippingStatus === 'SHIPPED' ? 'badge-ink' : 'badge-todo'">{{ shippingLabels[o.shippingStatus] }}</span>
     }
   </div>
 
-  <div class="grid gap-5 xl:grid-cols-[1fr_380px]">
-    <div class="space-y-5">
+  @if (notice()) {
+    <p class="alert-success mb-4" role="status">{{ notice() }}</p>
+  }
+  @if (error()) {
+    <p class="alert-error mb-4" role="alert">{{ error() }}</p>
+  }
+
+  <div class="grid gap-5 xl:grid-cols-[1fr_360px]">
+    <div class="min-w-0 space-y-5">
       <section class="card p-5">
-        <h2 class="mb-3 font-sans text-base font-semibold">Contenu</h2>
-        <table class="table-admin">
-          <thead><tr><th>Pack</th><th>Tailles</th><th class="text-right">Participations</th><th class="text-right">Prix</th></tr></thead>
-          <tbody>
-            @for (l of o.lines ?? []; track $index) {
-              <tr>
-                <td>{{ l.packName }}</td>
-                <td>{{ sizes(l.tshirtSizes) || '—' }}</td>
-                <td class="text-right tabular-nums">{{ l.chances }}</td>
-                <td class="text-right tabular-nums">{{ euros(l.unitPriceCents) }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-        <dl class="mt-3 space-y-1 text-sm">
-          <div class="flex justify-between"><dt class="text-ink-500">Packs</dt><dd class="tabular-nums">{{ euros(o.itemsCents) }}</dd></div>
-          <div class="flex justify-between"><dt class="text-ink-500">Livraison</dt><dd class="tabular-nums">{{ euros(o.shippingCents) }}</dd></div>
-          <div class="flex justify-between font-semibold"><dt>Total</dt><dd class="tabular-nums">{{ euros(o.totalCents) }}</dd></div>
+        <h2 class="mb-3">Articles</h2>
+        <ul class="divide-y divide-line border-y border-line">
+          @for (l of o.lines; track $index) {
+            <li class="flex items-center gap-3 py-3 text-sm">
+              <span class="flex h-16 w-12 shrink-0 items-center justify-center overflow-hidden bg-mist">
+                @if (l.imageUrl) {
+                  <img [src]="l.imageUrl" alt="" class="h-full w-full object-cover" loading="lazy" />
+                }
+              </span>
+              <span class="min-w-0 flex-1">
+                @if (l.productId) {
+                  <a [routerLink]="['/admin/produits', l.productId]" class="font-medium no-underline hover:underline">{{ l.productName }}</a>
+                } @else {
+                  <span class="font-medium">{{ l.productName }}</span>
+                }
+                <span class="block text-xs text-ink-600">{{ l.size }} · {{ l.colorName }}</span>
+                @if (l.sku) {
+                  <span class="block font-mono text-xs text-ink-400">{{ l.sku }}</span>
+                }
+              </span>
+              <span class="shrink-0 text-right tabular-nums">
+                <span class="block">{{ l.quantity }} × {{ euros(l.unitPriceCents) }}</span>
+                <span class="block font-medium">{{ euros(l.lineTotalCents) }}</span>
+              </span>
+            </li>
+          } @empty {
+            <li class="py-6 text-center text-sm text-ink-500">Aucun article.</li>
+          }
+        </ul>
+        <dl class="ml-auto mt-4 max-w-xs space-y-1 text-sm">
+          <div class="flex justify-between gap-4"><dt class="text-ink-500">Sous-total</dt><dd class="tabular-nums">{{ euros(o.subtotalCents) }}</dd></div>
+          @if (o.discountCents > 0 || o.promoCode) {
+            <div class="flex justify-between gap-4">
+              <dt class="text-ink-500">Remise @if (o.promoCode) { <span class="badge-ink ml-1 font-mono normal-case tracking-normal">{{ o.promoCode }}</span> }</dt>
+              <dd class="tabular-nums">− {{ euros(o.discountCents) }}</dd>
+            </div>
+          }
+          <div class="flex justify-between gap-4">
+            <dt class="text-ink-500">Livraison</dt>
+            <dd class="tabular-nums">{{ o.shippingCents === 0 ? 'Offerte' : euros(o.shippingCents) }}</dd>
+          </div>
+          <div class="flex justify-between gap-4 border-t border-line pt-2 text-base font-medium"><dt>Total</dt><dd class="tabular-nums">{{ euros(o.totalCents) }}</dd></div>
         </dl>
       </section>
 
       <section class="card p-5">
-        <h2 class="mb-3 font-sans text-base font-semibold">Participations ({{ o.entries?.length ?? 0 }})</h2>
-        @if (o.entries?.length) {
-          <ul class="flex flex-wrap gap-2">
-            @for (e of o.entries; track e.ticketNumber) {
-              <li class="rounded-md border px-2 py-1 font-mono text-xs"
-                [class]="e.status === 'VALID' ? 'border-ink-300 bg-white' : 'border-ink-100 bg-ink-50 text-ink-400 line-through'"
-                [attr.title]="e.cancelReason || null">
-                {{ e.ticketNumber }}
-              </li>
-            }
-          </ul>
-        } @else {
-          <p class="text-sm text-ink-500">Aucune participation (commande non payée).</p>
-        }
-      </section>
-
-      <section class="card p-5">
-        <h2 class="mb-3 font-sans text-base font-semibold">Historique</h2>
+        <h2 class="mb-3">Historique</h2>
         <ul class="space-y-2 text-sm">
-          <li class="flex gap-3"><span class="w-36 shrink-0 text-ink-500">{{ date(o.createdAt) }}</span> Commande créée</li>
-          @if (o.paidAt) { <li class="flex gap-3"><span class="w-36 shrink-0 text-ink-500">{{ date(o.paidAt) }}</span> Paiement confirmé</li> }
-          @if (o.shippedAt) { <li class="flex gap-3"><span class="w-36 shrink-0 text-ink-500">{{ date(o.shippedAt) }}</span> Expédiée {{ o.trackingNumber ? '(' + o.trackingNumber + ')' : '' }}</li> }
-          @if (o.refundedAt) { <li class="flex gap-3"><span class="w-36 shrink-0 text-ink-500">{{ date(o.refundedAt) }}</span> Remboursée</li> }
-          @for (a of audit(); track $index) {
+          <li class="flex gap-3"><span class="w-32 shrink-0 text-ink-500">{{ date(o.createdAt) }}</span> Commande créée</li>
+          @if (o.paidAt) {
+            <li class="flex gap-3"><span class="w-32 shrink-0 text-ink-500">{{ date(o.paidAt) }}</span> Paiement confirmé</li>
+          }
+          @if (o.shippedAt) {
             <li class="flex gap-3">
-              <span class="w-36 shrink-0 text-ink-500">{{ date(a.at) }}</span>
-              <span><span class="font-mono text-xs">{{ a.type }}</span>
-                @if (a.payload) { <span class="block break-all text-xs text-ink-400">{{ a.payload }}</span> }
-              </span>
+              <span class="w-32 shrink-0 text-ink-500">{{ date(o.shippedAt) }}</span>
+              <span>Expédiée{{ o.carrier ? ' — ' + o.carrier : '' }}{{ o.trackingNumber ? ' (suivi ' + o.trackingNumber + ')' : '' }}</span>
             </li>
           }
+          @if (o.refundedAt) {
+            <li class="flex gap-3"><span class="w-32 shrink-0 text-ink-500">{{ date(o.refundedAt) }}</span> Remboursée</li>
+          }
         </ul>
+        @if (o.stripePaymentIntentId) {
+          <p class="mt-3 break-all text-xs text-ink-500">Identifiant de paiement : <span class="font-mono">{{ o.stripePaymentIntentId }}</span></p>
+        }
       </section>
     </div>
 
-    <div class="space-y-5">
-      @if (customer(); as c) {
-        <section class="card p-5 text-sm">
-          <h2 class="mb-3 font-sans text-base font-semibold">Client</h2>
-          <p class="font-medium">{{ c.firstName }} {{ c.lastName }}</p>
-          <p class="text-ink-600">Né(e) le {{ plainDate(c.birthDate) }}</p>
-          <p class="mt-2"><a [href]="'mailto:' + c.email">{{ c.email }}</a></p>
-          <p><a [href]="'tel:' + c.phone">{{ c.phone }}</a></p>
-          <h3 class="mb-1 mt-4 font-sans text-sm font-semibold">Adresse de livraison</h3>
-          <p class="text-ink-700">
-            {{ c.addressLine1 }}<br />
-            @if (c.addressLine2) { {{ c.addressLine2 }}<br /> }
-            {{ c.postalCode }} {{ c.city }} ({{ c.country }})
-          </p>
-          <ul class="mt-4 space-y-1 text-xs text-ink-500">
-            <li>Règlement accepté : {{ o.acceptedRulesAt ? date(o.acceptedRulesAt) : '—' }}</li>
-            <li>Exactitude certifiée : {{ o.certifiedAccurateAt ? date(o.certifiedAccurateAt) : '—' }}</li>
-            <li>Opt-in communications : {{ o.marketingOptIn ? 'oui' : 'non' }}</li>
-            @if (o.stripePaymentIntentId) { <li class="break-all">Paiement : <span class="font-mono">{{ o.stripePaymentIntentId }}</span></li> }
-            @if (o.stripeChargeId) { <li class="break-all">Transaction : <span class="font-mono">{{ o.stripeChargeId }}</span></li> }
-          </ul>
-        </section>
-      }
+    <div class="min-w-0 space-y-5">
+      <section class="card p-5 text-sm">
+        <h2 class="mb-3">Client</h2>
+        <p class="font-medium">{{ o.customer.firstName }} {{ o.customer.lastName }}</p>
+        <p class="mt-1 break-all"><a [href]="'mailto:' + o.customer.email">{{ o.customer.email }}</a></p>
+        @if (o.customer.phone) {
+          <p><a [href]="'tel:' + o.customer.phone">{{ o.customer.phone }}</a></p>
+        }
+        <h3 class="mb-1 mt-4">Adresse de livraison</h3>
+        <address class="not-italic text-ink-700">
+          {{ o.customer.firstName }} {{ o.customer.lastName }}<br />
+          {{ o.shippingAddress.line1 }}<br />
+          @if (o.shippingAddress.line2) { {{ o.shippingAddress.line2 }}<br /> }
+          {{ o.shippingAddress.postalCode }} {{ o.shippingAddress.city }}<br />
+          {{ o.shippingAddress.country === 'FR' ? 'France' : o.shippingAddress.country }}
+        </address>
+      </section>
 
       @if (o.status === 'PAID') {
-        <section class="card p-5">
-          <h2 class="mb-3 flex items-center gap-2 font-sans text-base font-semibold">
+        <form class="card p-5" [formGroup]="shipForm" (ngSubmit)="askShip()" novalidate>
+          <h2 class="mb-3 flex items-center gap-2">
             <lucide-icon [img]="icTruck" [size]="17" aria-hidden="true" /> Expédition
           </h2>
-          <label class="label" for="tracking">Numéro de suivi (facultatif)</label>
-          <input id="tracking" class="input" [ngModel]="tracking()" (ngModelChange)="tracking.set($event)" />
-          <button type="button" class="btn-primary btn-sm mt-3" [disabled]="busy()" (click)="ship()">
+          <div class="space-y-3">
+            <div>
+              <label class="label" for="carrier">Transporteur</label>
+              <input id="carrier" class="input" formControlName="carrier" list="carriers" autocomplete="off" placeholder="Colissimo" />
+              <datalist id="carriers">
+                @for (c of carriers; track c) {
+                  <option [value]="c"></option>
+                }
+              </datalist>
+              <app-field-error [control]="shipForm.controls.carrier" />
+            </div>
+            <div>
+              <label class="label" for="trackingNumber">Numéro de suivi</label>
+              <input id="trackingNumber" class="input font-mono" formControlName="trackingNumber" autocomplete="off" />
+              <app-field-error [control]="shipForm.controls.trackingNumber" />
+            </div>
+          </div>
+          <button type="submit" class="btn-primary btn-sm mt-4" [disabled]="shipping() || refundPending()">
             {{ o.shippingStatus === 'SHIPPED' ? 'Mettre à jour le suivi' : 'Marquer comme expédiée' }}
           </button>
-          <p class="hint">Le client reçoit un e-mail « commande expédiée ».</p>
-        </section>
+          <p class="hint">Les deux champs sont facultatifs (remise en main propre). Le client reçoit un e-mail « commande expédiée » à chaque enregistrement.</p>
+        </form>
 
-        <section class="card border-[#FECDCA] p-5">
-          <h2 class="mb-2 font-sans text-base font-semibold">Remboursement</h2>
-          @if (!confirmRefund()) {
-            <p class="mb-3 text-sm text-ink-600">Remboursement total. Les participations de la commande seront annulées.</p>
-            <button type="button" class="btn-secondary btn-sm" (click)="confirmRefund.set(true)">Rembourser la commande</button>
+        <section class="card !border-danger-200 p-5">
+          <h2 class="mb-2">Remboursement</h2>
+          @if (refundPending()) {
+            <p class="text-sm text-ink-600">Remboursement en cours de confirmation…</p>
+            <button type="button" class="btn-secondary btn-sm mt-3" (click)="load()">Actualiser le statut</button>
           } @else {
-            <div class="rounded-lg bg-[#FEF3F2] p-3 text-sm text-[#912018]" role="alert">
-              <p class="mb-3">
-                Confirmer le remboursement de <strong>{{ euros(o.totalCents) }}</strong> ? Les {{ o.entries?.length ?? 0 }} participations seront
-                annulées. Cette action est irréversible.
-              </p>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" class="btn-danger btn-sm" [disabled]="busy()" (click)="refund()">Oui, rembourser</button>
-                <button type="button" class="btn-secondary btn-sm" (click)="confirmRefund.set(false)">Annuler</button>
-              </div>
-            </div>
+            <p class="mb-3 text-sm text-ink-600">Remboursement total de la commande sur le moyen de paiement du client. @if (o.shippingStatus === 'SHIPPED') { Commande déjà expédiée : les articles ne sont pas remis en stock. } @else { Les articles sont remis en stock. }</p>
+            <button type="button" class="btn-secondary btn-sm" (click)="confirmRefund.set(true)">Rembourser la commande</button>
           }
         </section>
       }
     </div>
   </div>
-} @else if (!error()) {
-  <div class="card h-64 animate-pulse bg-ink-100" aria-hidden="true"></div>
+
+  <app-confirm-dialog
+    [open]="confirmShip()"
+    [title]="o.shippingStatus === 'SHIPPED' ? 'Mettre à jour le suivi ?' : 'Marquer comme expédiée ?'"
+    confirmLabel="Confirmer et prévenir le client"
+    [danger]="false"
+    [busy]="shipping()"
+    (confirm)="ship()"
+    (cancel)="confirmShip.set(false)"
+  >
+    Un e-mail « commande expédiée » sera envoyé à {{ o.customer.email }},
+    {{ shipForm.controls.trackingNumber.value.trim() ? 'avec le numéro de suivi ' + shipForm.controls.trackingNumber.value.trim() : 'sans numéro de suivi' }}.
+  </app-confirm-dialog>
+
+  <app-confirm-dialog
+    [open]="confirmRefund()"
+    title="Rembourser cette commande ?"
+    confirmLabel="Oui, rembourser"
+    [busy]="refunding()"
+    (confirm)="refund()"
+    (cancel)="confirmRefund.set(false)"
+  >
+    <strong class="font-medium">{{ euros(o.totalCents) }}</strong> seront remboursés à {{ o.customer.firstName }} {{ o.customer.lastName }}
+    pour la commande {{ o.reference }}. Cette action est irréversible.
+  </app-confirm-dialog>
+} @else if (loading()) {
+  <div class="card h-64 animate-pulse !bg-ink-200" aria-hidden="true"></div>
+  <p class="sr-only" role="status">Chargement de la commande…</p>
 }

@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CircleCheck, Heart, Loader2, LucideAngularModule } from 'lucide-angular';
+import { Loader2, LucideAngularModule } from 'lucide-angular';
 
-import { OrderStatusResponse } from '../../core/models/tombola.models';
+import { OrderStatusResponse } from '../../core/models/esper.models';
 import { CartService } from '../../core/services/cart.service';
-import { GameService } from '../../core/services/game.service';
 import { OrderService } from '../../core/services/order.service';
-import { plural } from '../../core/utils/format';
+import { ShopService } from '../../core/services/shop.service';
+import { formatEuros } from '../../core/utils/format';
 
 const POLL_INTERVAL_MS = 2000;
 const POLL_MAX_ATTEMPTS = 30;
@@ -15,7 +15,7 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
 
 /**
  * Retour de paiement : interroge `GET /public/orders/{ref}/status` toutes les
- * 2 s (30 essais) jusqu'a `PAID`, puis affiche les numeros de participation.
+ * 2 s (30 essais) jusqu'a `PAID`, puis confirme la commande et vide le panier.
  */
 @Component({
   selector: 'app-payment-success',
@@ -23,89 +23,81 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
   imports: [RouterLink, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="container-page max-w-2xl pb-12 pt-10">
-      @switch (state()) {
-        @case ('polling') {
-          <div class="card p-8 text-center" role="status">
-            <lucide-icon [img]="icLoader" [size]="28" class="spin mx-auto mb-4 text-ink" aria-hidden="true" />
-            <h1 class="mb-2">Confirmation de votre paiement…</h1>
-            <p class="text-ink-600">Cela ne prend généralement que quelques secondes. Merci de ne pas fermer cette page.</p>
-          </div>
-        }
-        @case ('paid') {
-          @if (status(); as s) {
-            <div class="card p-6 sm:p-8">
-              <lucide-icon [img]="icCheck" [size]="36" class="mb-3 text-go-700" aria-hidden="true" />
-              <h1 class="mb-2">Merci, votre commande est confirmée !</h1>
-              <p class="text-ink-700">
-                Commande <strong>{{ s.orderReference }}</strong> : votre achat vous donne droit à
-                <strong>{{ plural(s.chances, 'participation') }}</strong> au tirage. Un e-mail de confirmation a été envoyé à
-                <strong>{{ s.email }}</strong>.
-              </p>
-              @if (s.ticketNumbers?.length) {
-                <h2 class="mb-3 mt-6 text-lg">Vos numéros de participation</h2>
-                <ul class="flex flex-wrap gap-2" aria-label="Numéros de participation">
-                  @for (t of s.ticketNumbers; track t) {
-                    <li class="rounded-lg border border-dashed border-ink-300 bg-ink-100 px-3 py-1.5 font-mono text-sm font-semibold text-ink">{{ t }}</li>
-                  }
-                </ul>
-              }
-              <p class="mt-6 flex items-start gap-2 rounded-lg bg-go-50 px-4 py-3 text-sm text-go-700">
-                <lucide-icon [img]="icHeart" [size]="17" class="mt-0.5 shrink-0" aria-hidden="true" />
-                Merci pour votre générosité : {{ game.associationPercent() }} % du montant de vos packs est reversé à l’association {{ game.associationName() }}.
-              </p>
-              <p class="mt-4 text-sm text-ink-600">
-                Vos produits seront expédiés à l’adresse indiquée. Vous pourrez retrouver à tout moment vos commandes et numéros depuis
-                <a routerLink="/mes-participations">Mes participations</a>.
-              </p>
-              <div class="mt-6 flex flex-wrap gap-3">
-                <a routerLink="/" class="btn-primary">Retour à l’accueil</a>
-                <a routerLink="/" fragment="participer" class="btn-secondary">Offrir un autre pack</a>
-              </div>
+    <div class="container-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center sm:py-24">
+      <div class="w-full max-w-xl">
+        @switch (state()) {
+          @case ('polling') {
+            <div role="status">
+              <lucide-icon [img]="icLoader" [size]="26" [strokeWidth]="1.25" class="spin mx-auto mb-6 text-esper" aria-hidden="true" />
+              <h1 class="text-2xl font-normal sm:text-3xl">Confirmation de votre paiement…</h1>
+              <p class="mt-4 font-light text-ink-600">Cela ne prend généralement que quelques secondes. Merci de ne pas fermer cette page.</p>
             </div>
           }
-        }
-        @case ('pending') {
-          <div class="card p-6 sm:p-8">
-            <h1 class="mb-2">Paiement en cours de confirmation</h1>
-            <p class="text-ink-700">
-              Votre banque met un peu plus de temps que prévu à confirmer le paiement de la commande <strong>{{ reference() }}</strong>.
-              Dès qu’il sera validé, vous recevrez un e-mail avec vos numéros de participation.
+          @case ('paid') {
+            @if (status(); as s) {
+              <span class="esper-emblem esper-emblem-lg mx-auto block h-14 w-14 text-esper" aria-hidden="true"></span>
+              <p class="eyebrow mt-8 !text-esper">Commande confirmée</p>
+              <h1 class="mt-4 text-3xl font-normal sm:text-4xl">Merci pour votre commande</h1>
+              <p class="mt-5 font-light leading-[1.75] text-ink-700">
+                Votre commande <strong class="font-medium text-ink">{{ s.reference || reference() }}</strong>
+                d’un montant de <strong class="font-medium text-ink">{{ formatEuros(s.totalCents) }}</strong> est enregistrée.
+                @if (s.email) {
+                  Un e-mail de confirmation vient d’être envoyé à <strong class="font-medium text-ink">{{ s.email }}</strong>.
+                } @else {
+                  Un e-mail de confirmation vient de vous être envoyé.
+                }
+              </p>
+              <p class="mt-4 font-light leading-[1.75] text-ink-700">
+                Nous préparons votre colis. Vous recevrez un second e-mail avec le numéro de suivi dès son expédition.
+              </p>
+              <p class="mx-auto mt-8 max-w-md bg-esper-50 px-5 py-4 text-sm leading-6 text-esper-800">
+                {{ slogan() }}<br />
+                {{ percent() }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
+              </p>
+              <div class="mt-10 flex flex-wrap justify-center gap-3">
+                <a routerLink="/" class="btn-primary">Retour à l’accueil</a>
+                <a routerLink="/mes-commandes" class="btn-secondary">Suivre ma commande</a>
+              </div>
+            }
+          }
+          @case ('pending') {
+            <h1 class="text-2xl font-normal sm:text-3xl">Paiement en cours de confirmation</h1>
+            <p class="mt-4 font-light leading-[1.75] text-ink-700">
+              Votre banque met un peu plus de temps que prévu à confirmer le paiement de la commande
+              <strong class="font-medium text-ink">{{ reference() }}</strong>. Dès qu’il sera validé, vous recevrez un e-mail de confirmation.
             </p>
-            <div class="mt-5 flex flex-wrap gap-3">
+            <div class="mt-10 flex flex-wrap justify-center gap-3">
               <button type="button" class="btn-primary" (click)="start()">Vérifier à nouveau</button>
-              <a routerLink="/mes-participations" class="btn-secondary">Mes participations</a>
+              <a routerLink="/mes-commandes" class="btn-secondary">Suivre ma commande</a>
             </div>
-          </div>
-        }
-        @case ('failed') {
-          <div class="card p-6 sm:p-8">
-            <h1 class="mb-2">Le paiement n’a pas abouti</h1>
-            <p class="text-ink-700">Aucun montant n’a été débité. Vous pouvez réessayer avec la même carte ou un autre moyen de paiement.</p>
-            <div class="mt-5 flex flex-wrap gap-3">
-              <a [routerLink]="['/commande/paiement', reference()]" class="btn-primary">Réessayer le paiement</a>
-              <a routerLink="/" fragment="participer" class="btn-secondary">Retour au panier</a>
-            </div>
-          </div>
-        }
-        @case ('missing') {
-          <div class="card p-6 sm:p-8">
-            <h1 class="mb-2">Commande introuvable</h1>
-            <p class="text-ink-700">Le lien ne contient pas de référence de commande valide.</p>
-            <a routerLink="/mes-participations" class="btn-secondary mt-5">Retrouver mes participations</a>
-          </div>
-        }
-        @default {
-          <div class="card p-6 sm:p-8">
-            <h1 class="mb-2">Statut momentanément indisponible</h1>
-            <p class="text-ink-700">
-              Nous n’arrivons pas à vérifier votre commande <strong>{{ reference() }}</strong> pour le moment. Si votre paiement a été accepté, vous
-              recevrez un e-mail de confirmation.
+          }
+          @case ('failed') {
+            <h1 class="text-2xl font-normal sm:text-3xl">Le paiement n’a pas abouti</h1>
+            <p class="mt-4 font-light leading-[1.75] text-ink-700">
+              Aucun montant n’a été débité. Vous pouvez réessayer avec la même carte ou un autre moyen de paiement.
             </p>
-            <button type="button" class="btn-primary mt-5" (click)="start()">Réessayer</button>
-          </div>
+            <div class="mt-10 flex flex-wrap justify-center gap-3">
+              @if (retryable()) {
+                <a [routerLink]="['/commande/paiement', reference()]" class="btn-primary">Réessayer le paiement</a>
+              }
+              <a routerLink="/panier" class="btn-secondary">Retour au panier</a>
+            </div>
+          }
+          @case ('missing') {
+            <h1 class="text-2xl font-normal sm:text-3xl">Commande introuvable</h1>
+            <p class="mt-4 font-light text-ink-700">Le lien ne contient pas de référence de commande valide.</p>
+            <a routerLink="/mes-commandes" class="btn-secondary mt-10">Retrouver mes commandes</a>
+          }
+          @default {
+            <h1 class="text-2xl font-normal sm:text-3xl">Statut momentanément indisponible</h1>
+            <p class="mt-4 font-light leading-[1.75] text-ink-700">
+              Nous n’arrivons pas à vérifier votre commande <strong class="font-medium text-ink">{{ reference() }}</strong> pour le moment.
+              Si votre paiement a été accepté, vous recevrez un e-mail de confirmation.
+            </p>
+            <button type="button" class="btn-primary mt-10" (click)="start()">Réessayer</button>
+          }
         }
-      }
+      </div>
     </div>
   `,
 })
@@ -117,22 +109,27 @@ export class PaymentSuccessComponent {
 
   private readonly orders = inject(OrderService);
   private readonly cart = inject(CartService);
-  readonly game = inject(GameService);
+  private readonly shopService = inject(ShopService);
 
   readonly icLoader = Loader2;
-  readonly icCheck = CircleCheck;
-  readonly icHeart = Heart;
-  readonly plural = plural;
+  readonly formatEuros = formatEuros;
+  readonly slogan = () => this.shopService.view().slogan;
+  readonly percent = () => this.shopService.view().associationPercent;
 
   readonly state = signal<State>('polling');
   readonly status = signal<OrderStatusResponse | null>(null);
   readonly reference = () => this.ref() ?? '';
+  /** Paiement refusé mais commande encore en attente : on peut retenter. */
+  readonly retryable = () => {
+    const status = this.status()?.status;
+    return !status || status === 'PENDING_PAYMENT';
+  };
 
   private timer: ReturnType<typeof setTimeout> | null = null;
   private attempts = 0;
 
   constructor() {
-    this.game.loadGame().subscribe();
+    this.shopService.load().subscribe();
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(() => this.stop());
     afterNextRender(() => {
@@ -172,7 +169,14 @@ export class PaymentSuccessComponent {
         }
         this.next();
       },
-      error: () => this.next(true),
+      error: (err: { status?: number }) => {
+        // Référence inconnue : inutile de réessayer pendant une minute.
+        if (err?.status === 404) {
+          this.state.set('missing');
+          return;
+        }
+        this.next(true);
+      },
     });
   }
 

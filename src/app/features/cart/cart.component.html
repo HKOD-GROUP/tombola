@@ -1,0 +1,188 @@
+<div class="container-page pb-20 pt-10 sm:pb-28 sm:pt-16">
+  <header class="flex items-baseline justify-between gap-4 border-b border-ink pb-6">
+    <h1 class="text-3xl font-normal sm:text-4xl">Panier</h1>
+    @if (cart.restored() && !cart.isEmpty()) {
+      <p class="text-xs uppercase tracking-[0.1em] text-ink-500">{{ plural(cart.count(), 'article') }}</p>
+    }
+  </header>
+
+  @if (pending(); as p) {
+    <div class="alert-info mt-6 flex flex-wrap items-center justify-between gap-3">
+      <span>Votre commande {{ p.reference }} attend encore son paiement.</span>
+      <a [routerLink]="['/commande/paiement', p.reference]" class="btn-secondary btn-sm">Reprendre le paiement</a>
+    </div>
+  }
+
+  @if (!cart.restored()) {
+    <!-- Avant lecture du stockage (rendu serveur, premier affichage) -->
+    <div class="mt-8 space-y-4" aria-hidden="true">
+      <div class="h-28 animate-pulse bg-ink-100"></div>
+      <div class="h-28 animate-pulse bg-ink-100"></div>
+    </div>
+    <p class="sr-only" role="status">Chargement du panier…</p>
+  } @else if (cart.isEmpty()) {
+    <div class="mx-auto flex max-w-md flex-col items-center py-20 text-center">
+      <h2 class="text-xl font-normal">Votre panier est vide</h2>
+      <p class="mt-3 font-light text-ink-600">Découvrez la collection et ajoutez vos pièces préférées.</p>
+      <div class="mt-8 flex flex-wrap justify-center gap-3">
+        <a routerLink="/femme" class="btn-secondary">Femme</a>
+        <a routerLink="/homme" class="btn-secondary">Homme</a>
+        <a routerLink="/enfant" class="btn-secondary">Enfant</a>
+      </div>
+    </div>
+  } @else {
+    <div class="mt-2 grid gap-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
+      <!-- Lignes -->
+      <section aria-label="Articles du panier">
+        @if (cart.quoteError(); as error) {
+          <div class="alert-error mt-6 flex flex-wrap items-center justify-between gap-3" role="alert">
+            <span>{{ error }}</span>
+            <button type="button" class="btn-secondary btn-sm" (click)="cart.refreshQuote()">Réessayer</button>
+          </div>
+        }
+        @if (cart.hasIssues()) {
+          <div class="alert-error mt-6" role="alert">
+            Certains articles ne sont plus disponibles dans la quantité demandée. Ajustez votre panier pour passer commande.
+          </div>
+        }
+
+        <ul class="divide-y divide-line">
+          @for (row of rows(); track row.sku) {
+            <li class="flex gap-4 py-6 sm:gap-6">
+              @if (row.quoted; as line) {
+                @if (line.productSlug) {
+                  <a [routerLink]="['/produit', line.productSlug]" class="group block w-24 shrink-0 sm:w-28" tabindex="-1" aria-hidden="true">
+                    <app-visual [src]="line.imageUrl" alt="" ratio="3 / 4" label="" [class.opacity-50]="row.issue === 'unavailable'" />
+                  </a>
+                } @else {
+                  <app-visual class="w-24 shrink-0 opacity-50 sm:w-28" [src]="null" alt="" ratio="3 / 4" label="" />
+                }
+                <div class="flex min-w-0 flex-1 flex-col">
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                      @if (line.productSlug) {
+                        <a [routerLink]="['/produit', line.productSlug]" class="text-base text-ink no-underline hover:underline">{{ line.productName }}</a>
+                      } @else {
+                        <p class="text-base text-ink-500">Article indisponible</p>
+                      }
+                      <p class="mt-1 text-sm font-light text-ink-500">{{ variantLabel(line) || row.sku }}</p>
+                      @if (row.issue !== 'unavailable') {
+                        <p class="mt-1 text-sm font-light text-ink-500">{{ formatEuros(line.unitPriceCents, true) }}</p>
+                      }
+                    </div>
+                    <button type="button" class="icon-btn -mr-2.5 -mt-2.5 shrink-0 text-ink-500" [attr.aria-label]="'Retirer ' + (line.productName ?? 'cet article') + ' du panier'" (click)="cart.remove(row.sku)">
+                      <lucide-icon [img]="icRemove" [size]="18" [strokeWidth]="1.25" aria-hidden="true" />
+                    </button>
+                  </div>
+
+                  @switch (row.issue) {
+                    @case ('unavailable') {
+                      <p class="mt-3 text-sm text-danger-600">Cet article n’est plus disponible.</p>
+                      <p class="mt-2"><button type="button" class="link-label" (click)="cart.remove(row.sku)">Retirer du panier</button></p>
+                    }
+                    @case ('insufficient') {
+                      <p class="mt-3 text-sm text-danger-600">
+                        Plus que {{ plural(line.availableQuantity, 'pièce disponible', 'pièces disponibles') }} : vous en demandez {{ row.quantity }}.
+                      </p>
+                      <p class="mt-2">
+                        <button type="button" class="link-label" (click)="adjust(row)">Ajuster à {{ line.availableQuantity }}</button>
+                      </p>
+                    }
+                  }
+
+                  <div class="mt-auto flex items-end justify-between gap-4 pt-4">
+                    @if (row.issue !== 'unavailable') {
+                      <div class="inline-flex h-10 items-center border border-ink-300" role="group" [attr.aria-label]="'Quantité de ' + (line.productName ?? 'cet article')">
+                        <button type="button" class="flex h-full w-10 items-center justify-center text-ink transition-colors hover:text-esper" aria-label="Diminuer la quantité" (click)="decrease(row)">
+                          <lucide-icon [img]="icMinus" [size]="14" [strokeWidth]="1.5" aria-hidden="true" />
+                        </button>
+                        <span class="w-8 text-center text-sm tabular-nums" aria-live="polite">{{ row.quantity }}</span>
+                        <button
+                          type="button"
+                          class="flex h-full w-10 items-center justify-center text-ink transition-colors hover:text-esper disabled:cursor-not-allowed disabled:text-ink-300"
+                          aria-label="Augmenter la quantité"
+                          [disabled]="row.quantity >= maxFor(row)"
+                          (click)="increase(row)"
+                        >
+                          <lucide-icon [img]="icPlus" [size]="14" [strokeWidth]="1.5" aria-hidden="true" />
+                        </button>
+                      </div>
+                      <p class="text-base tabular-nums" [class.opacity-50]="cart.quoteLoading()">{{ formatEuros(line.lineTotalCents) }}</p>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <!-- Devis pas encore reçu (ou en échec) : la ligne reste modifiable -->
+                <div class="aspect-[3/4] w-24 shrink-0 bg-mist sm:w-28" [class.animate-pulse]="cart.quoteLoading()" aria-hidden="true"></div>
+                <div class="flex min-w-0 flex-1 items-start justify-between gap-3">
+                  <div>
+                    <p class="text-sm text-ink-600">Référence {{ row.sku }}</p>
+                    <p class="mt-1 text-sm font-light text-ink-500">Quantité : {{ row.quantity }}</p>
+                  </div>
+                  <button type="button" class="icon-btn -mr-2.5 -mt-2.5 shrink-0 text-ink-500" [attr.aria-label]="'Retirer la référence ' + row.sku + ' du panier'" (click)="cart.remove(row.sku)">
+                    <lucide-icon [img]="icRemove" [size]="18" [strokeWidth]="1.25" aria-hidden="true" />
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- Récapitulatif -->
+      <aside class="lg:pt-6" aria-labelledby="recap-titre">
+        <div class="border border-line p-6 sm:p-8 lg:sticky lg:top-24">
+          <h2 id="recap-titre" class="mb-6 text-xs font-medium uppercase tracking-label">Récapitulatif</h2>
+
+          <!-- Code promo -->
+          @if (cart.quote()?.promo; as promo) {
+            <div class="mb-6 flex items-center justify-between gap-3 bg-esper-50 px-4 py-3 text-sm text-esper-800">
+              <span>Code <strong class="font-medium">{{ promo.code }}</strong> appliqué</span>
+              <button type="button" class="text-xs underline underline-offset-4" (click)="removePromo()">Retirer</button>
+            </div>
+          } @else {
+            <form class="mb-6" (submit)="applyPromo($event)">
+              <label class="label" for="code-promo">Code promo</label>
+              <div class="flex gap-2">
+                <input
+                  id="code-promo"
+                  class="input uppercase placeholder:normal-case"
+                  autocomplete="off"
+                  autocapitalize="characters"
+                  maxlength="40"
+                  [value]="promoDraft()"
+                  (input)="promoDraft.set($any($event.target).value)"
+                  [attr.aria-invalid]="promoError() ? 'true' : null"
+                  aria-describedby="code-promo-erreur"
+                />
+                <button type="submit" class="btn-secondary shrink-0 !px-5" [disabled]="!promoDraft().trim() || cart.quoteLoading()">Appliquer</button>
+              </div>
+              <div id="code-promo-erreur" role="alert">
+                @if (promoError(); as message) {
+                  <p class="field-error">
+                    {{ message }}
+                    <button type="button" class="ml-1 underline underline-offset-4" (click)="removePromo()">Retirer le code</button>
+                  </p>
+                }
+              </div>
+            </form>
+          }
+
+          <app-cart-summary />
+
+          @if (canCheckout()) {
+            <a routerLink="/commande" class="btn-primary mt-7 w-full !min-h-[56px] !text-[13px]">Passer commande</a>
+          } @else {
+            <button type="button" class="btn-primary mt-7 w-full !min-h-[56px] !text-[13px]" disabled>Passer commande</button>
+          }
+          <a routerLink="/" class="link-label mx-auto mt-5 !block w-fit">Poursuivre mes achats</a>
+
+          <div class="mt-7 flex flex-col items-center gap-3 border-t border-line pt-6">
+            <p class="text-xs text-ink-500">Paiement sécurisé</p>
+            <app-payment-logos />
+          </div>
+        </div>
+      </aside>
+    </div>
+  }
+</div>

@@ -2,13 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-// Repli metrique d'Inter : pas de saut de mise en page au swap de la police.
+/* ==========================================================================
+   Design system ESPER
+   Vert émeraude #025532 · blanc · noir #171717.
+   Police unique : Jost (variable 300–600), auto-hébergée dans /fonts — aucun
+   appel tiers, préchargée dans index.html, `font-display: swap`.
+   ========================================================================== */
+
 @font-face {
-  font-family: 'Inter Fallback';
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url('/fonts/jost-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 300 600;
+  font-display: swap;
+  src: url('/fonts/jost-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC,
+    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+// Repli métrique de Jost (plus étroite qu'Arial) : limite le saut de mise en page au swap.
+@font-face {
+  font-family: 'Jost Fallback';
   src: local('Arial'), local('ArialMT');
-  size-adjust: 107.4%;
-  ascent-override: 90.2%;
-  descent-override: 22.5%;
+  size-adjust: 94%;
+  ascent-override: 107%;
+  descent-override: 37%;
   line-gap-override: 0%;
 }
 
@@ -16,41 +43,41 @@
   html {
     -webkit-text-size-adjust: 100%;
     scroll-behavior: smooth;
-    scroll-padding-top: 72px;
+    scroll-padding-top: 80px;
   }
 
   body {
     @apply bg-page font-sans text-base text-ink antialiased;
     min-height: 100vh;
+    font-weight: 400;
   }
 
-  /* Titres : Mona Sans gras, italique, majuscules (tailles moderees). */
+  /* Titres : Jost medium, casse normale, interlettrage légèrement resserré. */
   h1, h2, h3, .font-display {
     font-family: theme('fontFamily.display');
   }
   h1, h2, h3, .title {
-    @apply font-display font-extrabold uppercase italic text-ink;
-    letter-spacing: -0.005em;
+    @apply font-display font-medium text-ink;
+    letter-spacing: -0.012em;
   }
 
-  h1 { @apply text-[26px] leading-[30px] sm:text-4xl; }
-  h2 { @apply text-[22px] leading-[26px] sm:text-3xl; }
-  h3 { @apply text-[15px] leading-5; }
+  h1 { @apply text-3xl sm:text-4xl; }
+  h2 { @apply text-2xl sm:text-3xl; }
+  h3 { @apply text-lg; }
 
-  a { @apply text-ink underline decoration-ink-300 underline-offset-2; }
+  a { @apply text-ink underline decoration-ink-300 underline-offset-4 transition-colors duration-200; }
   a:hover { @apply decoration-ink; }
 
   :focus-visible {
-    outline: 2px solid theme('colors.ink.DEFAULT');
-    outline-offset: 2px;
-    border-radius: 4px;
+    outline: 2px solid theme('colors.esper.DEFAULT');
+    outline-offset: 3px;
   }
   .on-dark :focus-visible,
   .on-dark:focus-visible {
     outline-color: #fff;
   }
 
-  ::selection { background: theme('colors.ink.900'); color: #fff; }
+  ::selection { background: theme('colors.esper.DEFAULT'); color: #fff; }
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
@@ -59,97 +86,154 @@
 }
 
 @layer components {
+  /* ---------- Gabarits ---------- */
   .container-page {
-    @apply mx-auto w-full max-w-page px-4 sm:px-6;
+    @apply mx-auto w-full max-w-page px-5 sm:px-8 lg:px-12;
   }
+  /* Respiration verticale standard entre deux sections. */
+  .section { @apply py-16 sm:py-24; }
+
+  /* ---------- Typographie ---------- */
+  /* Sur-titre en capitales espacées. */
+  .eyebrow { @apply text-xs font-medium uppercase tracking-label text-ink-500; }
+  /* Grand titre éditorial (accueil, Notre histoire). */
+  .display { @apply font-display text-4xl font-normal leading-[1.08] sm:text-5xl lg:text-6xl; letter-spacing: -0.02em; }
+  /* Chapô. */
+  .lead { @apply text-lg font-light leading-[1.7] text-ink-700 sm:text-xl sm:leading-[1.7]; }
+  /* Lien texte en capitales avec filet animé (« Voir la collection »). */
+  .link-label {
+    @apply relative inline-block pb-1 text-xs font-medium uppercase tracking-label text-ink no-underline;
+    background: linear-gradient(currentColor, currentColor) left bottom / 100% 1px no-repeat;
+    transition: background-size 0.35s theme('transitionTimingFunction.esper');
+  }
+  .link-label:hover { background-size: 0% 1px; background-position: right bottom; }
 
   /* ---------- Boutons ---------- */
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-[6px] px-5 py-2.5 text-center font-display text-[14px] font-extrabold uppercase leading-tight tracking-[0.01em] no-underline transition duration-150 disabled:cursor-not-allowed disabled:opacity-50;
-    min-height: 46px;
+    @apply inline-flex select-none items-center justify-center gap-2.5 rounded-none border border-transparent px-7 py-3 text-center font-sans text-xs font-medium uppercase leading-tight tracking-label no-underline transition-colors duration-200 ease-esper disabled:cursor-not-allowed disabled:opacity-45;
+    min-height: 48px;
   }
-  .btn-primary {
-    @apply btn text-white hover:text-white;
-    background: linear-gradient(180deg, #2f2f33 0%, #000 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.2);
-  }
-  .btn-primary:hover:not(:disabled) { background: linear-gradient(180deg, #45454b 0%, #111 100%); }
-  .btn-go {
-    @apply btn bg-go-600 text-white hover:bg-go-700 hover:text-white;
-  }
-  .btn-light {
-    @apply btn text-ink hover:text-ink;
-    background: linear-gradient(180deg, #ffffff 0%, #dcdcdc 100%);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-  }
-  .btn-light:hover:not(:disabled) { background: linear-gradient(180deg, #ffffff 0%, #ececec 100%); }
-  .btn-secondary { @apply btn border border-ink-300 bg-white text-ink hover:border-ink hover:text-ink; }
-  .btn-ghost { @apply btn font-sans normal-case tracking-normal text-ink-600 hover:bg-ink-100 hover:text-ink; font-weight: 600; }
+  /* Action principale : émeraude. */
+  .btn-primary { @apply btn bg-esper text-white hover:bg-esper-700 hover:text-white; }
+  /* Alias historique de l'action positive. */
+  .btn-go { @apply btn bg-esper text-white hover:bg-esper-700 hover:text-white; }
+  /* Variante noire (ajout au panier, validation). */
+  .btn-dark { @apply btn bg-ink text-white hover:bg-ink-700 hover:text-white; }
+  /* Sur visuel ou fond sombre. */
+  .btn-light { @apply btn bg-white text-ink hover:bg-ink-100 hover:text-ink; }
+  /* Contour. */
+  .btn-secondary { @apply btn border-ink bg-transparent text-ink hover:bg-ink hover:text-white; }
+  .btn-ghost { @apply btn px-4 text-ink-600 hover:bg-ink-100 hover:text-ink; }
   .btn-danger { @apply btn bg-danger-600 text-white hover:bg-danger-700 hover:text-white; }
-  .btn-sm { min-height: 36px; @apply px-3.5 py-1.5 text-[12.5px]; }
+  .btn-sm { min-height: 38px; @apply px-4 py-2 text-[11px]; }
+
+  /* Bouton icône carré (en-tête, tiroir, fermeture). */
+  .icon-btn {
+    @apply inline-flex h-11 w-11 items-center justify-center text-ink no-underline transition-colors duration-200 hover:text-esper;
+  }
 
   /* ---------- Surfaces ---------- */
   .card { @apply rounded-card border border-line bg-white; }
 
   /* ---------- Formulaires ---------- */
-  .label { @apply mb-1.5 block text-sm font-semibold text-ink-700; }
+  .label { @apply mb-2 block text-xs font-medium uppercase tracking-[0.1em] text-ink-600; }
   .input {
-    @apply block w-full rounded-[6px] border border-ink-200 bg-white px-3.5 py-2.5 text-[15px] text-ink transition-shadow placeholder:text-ink-400;
-    min-height: 46px;
+    @apply block w-full rounded-none border border-ink-300 bg-white px-4 py-3 text-base text-ink transition-colors duration-200 placeholder:text-ink-400;
+    min-height: 48px;
   }
-  .input:focus { @apply border-ink outline-none; box-shadow: 0 0 0 3px rgba(20, 20, 22, 0.12); }
+  .input:hover { @apply border-ink-400; }
+  .input:focus { @apply border-esper outline-none; box-shadow: 0 0 0 1px theme('colors.esper.DEFAULT'); }
   .input.ng-invalid.ng-touched { @apply border-danger-600; }
-  .field-error { @apply mt-1 text-sm text-danger-600; }
-  .hint { @apply mt-1 text-xs text-ink-500; }
+  .input.ng-invalid.ng-touched:focus { box-shadow: 0 0 0 1px theme('colors.danger.600'); }
+  textarea.input { min-height: 160px; resize: vertical; }
+  /* Listes déroulantes : même boîte que les autres champs (pas de rendu natif
+     arrondi ou bombé selon le navigateur), avec un chevron maison. */
+  select.input {
+    @apply cursor-pointer truncate pr-11;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px 16px;
+  }
+  select.input:disabled { @apply cursor-not-allowed bg-ink-50 opacity-60; }
+  select.input::-ms-expand { display: none; }
+  .field-error { @apply mt-1.5 text-sm text-danger-600; }
+  .hint { @apply mt-1.5 text-xs text-ink-500; }
 
   .checkbox {
-    @apply mt-0.5 h-[18px] w-[18px] shrink-0 rounded border-ink-300 accent-ink;
+    @apply mt-0.5 h-[18px] w-[18px] shrink-0 rounded-none border-ink-300 accent-esper;
   }
 
   /* ---------- Pastilles ---------- */
-  .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .badge { @apply inline-flex items-center gap-1 rounded-none px-2 py-1 text-[11px] font-medium uppercase leading-none tracking-[0.1em]; }
   .badge-todo { @apply badge bg-flame-50 text-flame-700; }
-  .badge-go { @apply badge bg-go-50 text-go-700; }
+  .badge-go { @apply badge bg-esper-50 text-esper; }
   .badge-dark { @apply badge bg-ink text-white; }
   .badge-ink { @apply badge bg-ink-100 text-ink-600; }
   .badge-danger { @apply badge bg-danger-50 text-danger-600; }
+  /* « Nouveau » sur une carte produit. */
+  .badge-new { @apply badge bg-white text-ink; }
+  /* « Épuisé ». */
+  .badge-soldout { @apply badge bg-ink-100 text-ink-500; }
 
-  /* Pastille verte « Une participation revient à… », « Livraison offerte ». */
-  .pill-go { @apply inline-flex items-center gap-1.5 rounded-[4px] bg-go-50 px-2 py-1 text-[12.5px] font-semibold leading-4 text-go-700; }
+  .pill-go { @apply inline-flex items-center gap-1.5 bg-esper-50 px-2 py-1 text-xs font-medium leading-4 text-esper; }
 
-  .alert { @apply rounded-[6px] border px-4 py-3 text-sm; }
+  /* ---------- Alertes ---------- */
+  .alert { @apply rounded-none border px-4 py-3 text-sm; }
   .alert-error { @apply alert border-danger-200 bg-danger-50 text-danger-700; }
-  .alert-info { @apply alert border-ink-200 bg-white text-ink-700; }
-  .alert-success { @apply alert border-go-200 bg-go-50 text-go-800; }
-
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.08em] text-ink-500; }
+  .alert-info { @apply alert border-line bg-ink-50 text-ink-700; }
+  .alert-success { @apply alert border-esper-200 bg-esper-50 text-esper-800; }
 
   /* Titre de page standard (pages secondaires). */
   .page-head { @apply border-b border-line bg-white; }
 
-  /* Pages de texte (reglement, mentions, CGV, confidentialite). */
-  .prose-legal { @apply max-w-[720px] text-[15px] leading-[1.7] text-ink-700; }
-  .prose-legal h2 { @apply mb-2 mt-8 text-[17px] leading-6; }
-  .prose-legal h3 { @apply mb-1 mt-5 text-[14px]; }
-  .prose-legal p { @apply mb-3; }
-  .prose-legal ul { @apply mb-3 list-disc pl-5; }
-  .prose-legal li { @apply mb-1; }
+  /* ---------- Texte long (pages de contenu, Markdown) ---------- */
+  .prose-legal { @apply max-w-prose text-base font-light leading-[1.8] text-ink-700; }
+  .prose-legal h2 { @apply mb-3 mt-12 text-xl font-medium sm:text-2xl; }
+  .prose-legal h3 { @apply mb-2 mt-8 text-lg font-medium; }
+  .prose-legal h4 { @apply mb-2 mt-6 text-base font-medium text-ink; }
+  .prose-legal > :first-child { @apply mt-0; }
+  .prose-legal p { @apply mb-5; }
+  .prose-legal ul { @apply mb-5 list-disc pl-5; }
+  .prose-legal ol { @apply mb-5 list-decimal pl-5; }
+  .prose-legal li { @apply mb-1.5; }
+  .prose-legal strong { @apply font-medium text-ink; }
+  .prose-legal a { @apply text-esper decoration-esper-300 hover:decoration-esper; }
+  .prose-legal blockquote { @apply mb-5 border-l border-esper pl-5 text-ink; }
+  .prose-legal hr { @apply my-10 border-line; }
+  .prose-legal code { @apply bg-ink-100 px-1 py-0.5 text-sm; }
 
+  /* ---------- Back-office ---------- */
   .table-admin { @apply w-full border-collapse text-sm; }
-  .table-admin th { @apply border-b border-line px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide text-ink-500; }
-  .table-admin td { @apply border-b border-line/70 px-3 py-2.5 align-top; }
+  .table-admin th { @apply border-b border-ink-300 px-3 py-2.5 text-left text-[11px] font-medium uppercase tracking-[0.1em] text-ink-500; }
+  .table-admin td { @apply border-b border-line px-3 py-3 align-top; }
   .table-admin tr:hover td { @apply bg-ink-50; }
 
   .sr-only-focusable:not(:focus) { @apply sr-only; }
 
-  .spin { animation: tmb-spin 0.9s linear infinite; }
+  .spin { animation: esper-spin 0.9s linear infinite; }
 
-  /* Accordeons FAQ (<details>/<summary>). */
+  /* Accordéons FAQ (<details>/<summary>). */
   .faq-item summary { list-style: none; }
   .faq-item summary::-webkit-details-marker { display: none; }
   .faq-item[open] .faq-plus { transform: rotate(45deg); }
+
+  /* Emblème ESPER (trèfle celtique) teinté par `currentColor` via un masque. */
+  .esper-emblem {
+    display: inline-block;
+    flex: none;
+    background-color: currentColor;
+    -webkit-mask: url('/img/esper-emblem-144.png') center / contain no-repeat;
+    mask: url('/img/esper-emblem-144.png') center / contain no-repeat;
+  }
+  .esper-emblem-lg {
+    -webkit-mask-image: url('/img/esper-emblem.png');
+    mask-image: url('/img/esper-emblem.png');
+  }
 }
 
-@keyframes tmb-spin {
+@keyframes esper-spin {
   to { transform: rotate(360deg); }
 }

@@ -1,125 +1,99 @@
-import { ChangeDetectionStrategy, Component, afterNextRender, inject, signal } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { LucideAngularModule, Menu, ShoppingBag, X } from 'lucide-angular';
+import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { LucideAngularModule, Menu, Search, ShoppingBag } from 'lucide-angular';
 import { filter } from 'rxjs';
 
 import { CartService } from '../../core/services/cart.service';
-import { GameService } from '../../core/services/game.service';
+import { CatalogService } from '../../core/services/catalog.service';
+import { ShopService } from '../../core/services/shop.service';
 import { BrandMarkComponent } from '../components/brand-mark.component';
-import { CountdownComponent } from '../components/countdown.component';
+import { NavDrawerComponent } from './nav-drawer.component';
 
-/** Parcours de commande : pas de compte a rebours du jeu (un minuteur de reservation y est deja affiche). */
-const NO_COUNTDOWN = /^\/(commande|paiement)(\/|\?|#|$)/;
-
+/**
+ * En-tête permanent : menu burger à gauche (ouvre `NavDrawerComponent`), logo
+ * ESPER centré, recherche et panier (avec compteur) à droite.
+ * Charge une fois les réglages de la boutique et la navigation du catalogue.
+ */
 @Component({
   selector: 'app-site-header',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, LucideAngularModule, BrandMarkComponent, CountdownComponent],
+  imports: [RouterLink, LucideAngularModule, BrandMarkComponent, NavDrawerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="on-dark sticky top-0 z-40 bg-black text-white">
-      <div class="container-page relative flex h-14 items-center justify-between gap-3 md:h-16">
-        <!-- Burger (mobile) -->
-        <button
-          type="button"
-          class="-ml-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-white hover:bg-white/10 md:hidden"
-          [attr.aria-expanded]="open()"
-          aria-controls="menu-mobile"
-          [attr.aria-label]="open() ? 'Fermer le menu' : 'Ouvrir le menu'"
-          (click)="open.set(!open())"
-        >
-          <lucide-icon [img]="open() ? icX : icMenu" [size]="24" aria-hidden="true" />
-        </button>
+    <header class="sticky top-0 z-40 border-b border-line bg-white">
+      <div class="container-page grid h-14 grid-cols-[1fr_auto_1fr] items-center md:h-[68px]">
+        <div class="flex items-center">
+          <button
+            #burger
+            type="button"
+            class="-ml-2.5 inline-flex h-11 items-center gap-3 px-2.5 text-ink transition-colors duration-200 hover:text-esper"
+            aria-haspopup="dialog"
+            aria-controls="menu-principal"
+            [attr.aria-expanded]="menuOpen()"
+            (click)="menuOpen.set(true)"
+          >
+            <lucide-icon [img]="icMenu" [size]="22" [strokeWidth]="1.25" aria-hidden="true" />
+            <span class="sr-only text-xs font-medium uppercase tracking-label md:not-sr-only">Menu</span>
+          </button>
+        </div>
 
-        <a
-          routerLink="/"
-          class="absolute left-1/2 -translate-x-1/2 text-white no-underline hover:text-white md:static md:translate-x-0"
-          aria-label="Tombola — accueil"
-        >
-          <app-brand-mark [size]="24" />
+        <a routerLink="/" class="text-esper no-underline hover:text-esper" aria-label="ESPER — accueil">
+          <app-brand-mark class="md:hidden" [size]="22" />
+          <app-brand-mark class="!hidden md:!inline-flex" [size]="28" />
         </a>
 
-        <nav class="hidden items-center gap-1 md:flex" aria-label="Navigation principale">
-          @for (link of links; track link.path) {
-            <a
-              [routerLink]="link.path"
-              routerLinkActive="!text-white after:!scale-x-100"
-              [routerLinkActiveOptions]="{ exact: link.path === '/' }"
-              ariaCurrentWhenActive="page"
-              class="relative px-3 py-2 text-[14px] font-medium text-white/80 no-underline after:absolute after:inset-x-3 after:bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-white after:transition-transform hover:text-white"
-              >{{ link.label }}</a
-            >
-          }
-        </nav>
-
-        <a
-          routerLink="/"
-          fragment="panier"
-          class="relative -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-white no-underline hover:bg-white/10 hover:text-white"
-          [attr.aria-label]="'Panier : ' + cart.count() + ' pack(s)'"
-        >
-          <lucide-icon [img]="icBag" [size]="22" aria-hidden="true" />
-          @if (cart.count() > 0) {
-            <span
-              class="absolute right-0.5 top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-flame-500 px-1 text-[11px] font-bold text-white"
-            >
-              {{ cart.count() }}
-            </span>
-          }
-        </a>
-      </div>
-
-      @if (open()) {
-        <nav id="menu-mobile" class="border-t border-white/10 bg-black md:hidden" aria-label="Navigation mobile">
-          <ul class="container-page flex flex-col py-2">
-            @for (link of links; track link.path) {
-              <li>
-                <a
-                  [routerLink]="link.path"
-                  class="block border-b border-white/10 px-1 py-3.5 font-display text-[15px] font-extrabold uppercase italic text-white no-underline hover:text-white"
-                  >{{ link.label }}</a
-                >
-              </li>
+        <div class="-mr-2.5 flex items-center justify-end">
+          <a routerLink="/recherche" class="icon-btn" aria-label="Rechercher">
+            <lucide-icon [img]="icSearch" [size]="20" [strokeWidth]="1.25" aria-hidden="true" />
+          </a>
+          <a routerLink="/panier" class="icon-btn relative" [attr.aria-label]="cartLabel()">
+            <lucide-icon [img]="icBag" [size]="20" [strokeWidth]="1.25" aria-hidden="true" />
+            @if (cart.count() > 0) {
+              <span
+                class="absolute right-0.5 top-1 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-esper px-1 text-[10px] font-medium leading-none text-white"
+                aria-hidden="true"
+              >
+                {{ cart.count() }}
+              </span>
             }
-            <li class="pb-3 pt-4">
-              <a routerLink="/" fragment="participer" class="btn-go w-full">Je participe +</a>
-            </li>
-          </ul>
-        </nav>
-      }
-    </header>
-    @if (showCountdown() && game.game()) {
-      <div class="on-dark border-t border-white/10 bg-black">
-        <app-countdown [game]="game.game()" />
+          </a>
+        </div>
       </div>
-    }
+    </header>
+
+    <app-nav-drawer [open]="menuOpen()" (closed)="closeMenu()" />
   `,
 })
 export class SiteHeaderComponent {
-  readonly game = inject(GameService);
   readonly cart = inject(CartService);
-  readonly open = signal(false);
-  readonly showCountdown = signal(true);
+  readonly menuOpen = signal(false);
 
-  readonly icBag = ShoppingBag;
+  private readonly burger = viewChild.required<ElementRef<HTMLButtonElement>>('burger');
+
   readonly icMenu = Menu;
-  readonly icX = X;
-
-  readonly links = [
-    { path: '/', label: 'Accueil' },
-    { path: '/le-jeu', label: 'Le jeu & l’association' },
-    { path: '/reglement', label: 'Règlement' },
-    { path: '/mes-participations', label: 'Mes participations' },
-  ];
+  readonly icSearch = Search;
+  readonly icBag = ShoppingBag;
 
   constructor() {
-    this.game.loadGame().subscribe();
-    const router = inject(Router);
-    this.showCountdown.set(!NO_COUNTDOWN.test(router.url));
-    router.events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd)).subscribe((e) => {
-      this.open.set(false);
-      this.showCountdown.set(!NO_COUNTDOWN.test(e.urlAfterRedirects));
-    });
+    inject(ShopService).load().subscribe();
+    inject(CatalogService).loadNavigation().subscribe();
+    inject(Router)
+      .events.pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
+      .subscribe(() => this.menuOpen.set(false));
     afterNextRender(() => this.cart.restore());
+  }
+
+  cartLabel(): string {
+    const count = this.cart.count();
+    return count === 0 ? 'Panier vide' : `Panier : ${count} article${count > 1 ? 's' : ''}`;
+  }
+
+  /** Fermeture demandée par le tiroir : le focus revient sur le bouton du menu. */
+  closeMenu(): void {
+    if (!this.menuOpen()) {
+      return;
+    }
+    this.menuOpen.set(false);
+    this.burger().nativeElement.focus();
   }
 }

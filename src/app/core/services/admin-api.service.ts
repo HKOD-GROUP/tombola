@@ -3,22 +3,36 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import {
-  AdminEntry,
-  AdminOrderDetail,
-  AdminOrderSummary,
-  AdminPack,
-  AdminPrize,
+  AdminCategory,
+  AdminCategoryInput,
+  AdminDeleteProductResult,
+  AdminMessageQuery,
+  AdminOrder,
+  AdminOrderQuery,
+  AdminProduct,
+  AdminProductInput,
+  AdminProductQuery,
   AdminSettings,
+  AdminShipRequest,
   AdminStats,
   AdminStockItem,
-  DrawExport,
+  ContactMessage,
+  ContentPage,
+  ContentPageInput,
   Page,
-} from '../models/tombola.models';
+  Promotion,
+  PromotionInput,
+  ShippingStatus,
+  UploadResponse,
+} from '../models/esper.models';
 import { ADMIN_API } from './api';
 
-function params(values: Record<string, string | number | null | undefined>): HttpParams {
+type ParamValue = string | number | boolean | null | undefined;
+
+/** Paramètres de requête : les valeurs vides, `null` et `undefined` sont omises. */
+function params(values: object): HttpParams {
   let p = new HttpParams();
-  for (const [k, v] of Object.entries(values)) {
+  for (const [k, v] of Object.entries(values) as [string, ParamValue][]) {
     if (v !== null && v !== undefined && v !== '') {
       p = p.set(k, String(v));
     }
@@ -26,32 +40,98 @@ function params(values: Record<string, string | number | null | undefined>): Htt
   return p;
 }
 
-/** Appels `/admin-console/**` (le jeton est ajoute par `adminTokenInterceptor`). */
+const id = encodeURIComponent;
+
+/** Appels `/admin-console/**` de la boutique (le jeton est ajouté par `adminTokenInterceptor`). */
 @Injectable({ providedIn: 'root' })
 export class AdminApiService {
   private readonly http = inject(HttpClient);
+
+  /* ---------- Tableau de bord ---------- */
 
   stats(): Observable<AdminStats> {
     return this.http.get<AdminStats>(`${ADMIN_API}/stats`);
   }
 
-  orders(q: { status?: string; shippingStatus?: string; q?: string; page: number; size: number }): Observable<Page<AdminOrderSummary>> {
-    return this.http.get<Page<AdminOrderSummary>>(`${ADMIN_API}/orders`, { params: params(q) });
+  /* ---------- Catégories ---------- */
+
+  categories(): Observable<AdminCategory[]> {
+    return this.http.get<AdminCategory[]>(`${ADMIN_API}/categories`);
   }
 
-  order(id: string): Observable<AdminOrderDetail> {
-    return this.http.get<AdminOrderDetail>(`${ADMIN_API}/orders/${encodeURIComponent(id)}`);
+  createCategory(body: AdminCategoryInput): Observable<AdminCategory> {
+    return this.http.post<AdminCategory>(`${ADMIN_API}/categories`, body);
   }
 
-  ship(id: string, trackingNumber: string | null): Observable<AdminOrderDetail> {
-    return this.http.post<AdminOrderDetail>(`${ADMIN_API}/orders/${encodeURIComponent(id)}/ship`, { trackingNumber });
+  updateCategory(categoryId: string, body: AdminCategoryInput): Observable<AdminCategory> {
+    return this.http.put<AdminCategory>(`${ADMIN_API}/categories/${id(categoryId)}`, body);
   }
 
-  refund(id: string): Observable<unknown> {
-    return this.http.post(`${ADMIN_API}/orders/${encodeURIComponent(id)}/refund`, {});
+  deleteCategory(categoryId: string): Observable<unknown> {
+    return this.http.delete(`${ADMIN_API}/categories/${id(categoryId)}`);
   }
 
-  exportShipping(shippingStatus: string | null): Observable<HttpResponse<Blob>> {
+  /* ---------- Produits ---------- */
+
+  products(query: AdminProductQuery): Observable<Page<AdminProduct>> {
+    return this.http.get<Page<AdminProduct>>(`${ADMIN_API}/products`, { params: params(query) });
+  }
+
+  product(productId: string): Observable<AdminProduct> {
+    return this.http.get<AdminProduct>(`${ADMIN_API}/products/${id(productId)}`);
+  }
+
+  createProduct(body: AdminProductInput): Observable<AdminProduct> {
+    return this.http.post<AdminProduct>(`${ADMIN_API}/products`, body);
+  }
+
+  updateProduct(productId: string, body: AdminProductInput): Observable<AdminProduct> {
+    return this.http.put<AdminProduct>(`${ADMIN_API}/products/${id(productId)}`, body);
+  }
+
+  /** Suppression, ou simple désactivation si le produit a déjà été commandé (`outcome`). */
+  deleteProduct(productId: string): Observable<AdminDeleteProductResult | null> {
+    return this.http.delete<AdminDeleteProductResult | null>(`${ADMIN_API}/products/${id(productId)}`);
+  }
+
+  /* ---------- Stock ---------- */
+
+  stock(lowOnly = false): Observable<AdminStockItem[]> {
+    return this.http.get<AdminStockItem[]>(`${ADMIN_API}/stock`, { params: params({ lowOnly: lowOnly ? true : null }) });
+  }
+
+  updateStock(sku: string, stock: number): Observable<AdminStockItem | null> {
+    return this.http.put<AdminStockItem | null>(`${ADMIN_API}/stock/${id(sku)}`, { stock });
+  }
+
+  /* ---------- Images ---------- */
+
+  upload(file: File): Observable<UploadResponse> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post<UploadResponse>(`${ADMIN_API}/uploads`, form);
+  }
+
+  /* ---------- Commandes ---------- */
+
+  orders(query: AdminOrderQuery): Observable<Page<AdminOrder>> {
+    return this.http.get<Page<AdminOrder>>(`${ADMIN_API}/orders`, { params: params(query) });
+  }
+
+  order(orderId: string): Observable<AdminOrder> {
+    return this.http.get<AdminOrder>(`${ADMIN_API}/orders/${id(orderId)}`);
+  }
+
+  ship(orderId: string, body: AdminShipRequest): Observable<AdminOrder | null> {
+    return this.http.post<AdminOrder | null>(`${ADMIN_API}/orders/${id(orderId)}/ship`, body);
+  }
+
+  /** Remboursement total ; la commande passe à `REFUNDED` quand le prestataire de paiement confirme. */
+  refund(orderId: string): Observable<unknown> {
+    return this.http.post(`${ADMIN_API}/orders/${id(orderId)}/refund`, {});
+  }
+
+  exportShipping(shippingStatus: ShippingStatus | null): Observable<HttpResponse<Blob>> {
     return this.http.get(`${ADMIN_API}/orders/export-shipping.csv`, {
       params: params({ shippingStatus }),
       responseType: 'blob',
@@ -59,77 +139,52 @@ export class AdminApiService {
     });
   }
 
-  stock(): Observable<AdminStockItem[]> {
-    return this.http.get<AdminStockItem[]>(`${ADMIN_API}/stock`);
+  /* ---------- Promotions ---------- */
+
+  promotions(): Observable<Promotion[]> {
+    return this.http.get<Promotion[]>(`${ADMIN_API}/promotions`);
   }
 
-  updateStock(sku: string, stock: number): Observable<unknown> {
-    return this.http.put(`${ADMIN_API}/stock/${encodeURIComponent(sku)}`, { stock });
+  createPromotion(body: PromotionInput): Observable<Promotion> {
+    return this.http.post<Promotion>(`${ADMIN_API}/promotions`, body);
   }
 
-  packs(): Observable<AdminPack[]> {
-    return this.http.get<AdminPack[]>(`${ADMIN_API}/packs`);
+  updatePromotion(promotionId: string, body: PromotionInput): Observable<Promotion> {
+    return this.http.put<Promotion>(`${ADMIN_API}/promotions/${id(promotionId)}`, body);
   }
 
-  updatePack(code: string, body: Pick<AdminPack, 'name' | 'description' | 'priceCents' | 'chances' | 'active' | 'imageUrl'>): Observable<unknown> {
-    return this.http.put(`${ADMIN_API}/packs/${encodeURIComponent(code)}`, body);
+  deletePromotion(promotionId: string): Observable<unknown> {
+    return this.http.delete(`${ADMIN_API}/promotions/${id(promotionId)}`);
   }
+
+  /* ---------- Contenus ---------- */
+
+  pages(): Observable<ContentPage[]> {
+    return this.http.get<ContentPage[]>(`${ADMIN_API}/pages`);
+  }
+
+  updatePage(slug: string, body: ContentPageInput): Observable<ContentPage> {
+    return this.http.put<ContentPage>(`${ADMIN_API}/pages/${id(slug)}`, body);
+  }
+
+  /* ---------- Messages de contact ---------- */
+
+  messages(query: AdminMessageQuery): Observable<Page<ContactMessage>> {
+    return this.http.get<Page<ContactMessage>>(`${ADMIN_API}/contact-messages`, { params: params(query) });
+  }
+
+  markMessageHandled(messageId: string): Observable<ContactMessage | null> {
+    return this.http.post<ContactMessage | null>(`${ADMIN_API}/contact-messages/${id(messageId)}/handled`, {});
+  }
+
+  /* ---------- Réglages ---------- */
 
   settings(): Observable<AdminSettings> {
     return this.http.get<AdminSettings>(`${ADMIN_API}/settings`);
   }
 
-  updateSettings(body: Omit<AdminSettings, 'closedAt'>): Observable<AdminSettings> {
+  updateSettings(body: AdminSettings): Observable<AdminSettings> {
     return this.http.put<AdminSettings>(`${ADMIN_API}/settings`, body);
-  }
-
-  prizes(): Observable<AdminPrize[]> {
-    return this.http.get<AdminPrize[]>(`${ADMIN_API}/prizes`);
-  }
-
-  createPrize(body: Omit<AdminPrize, 'id'>): Observable<AdminPrize> {
-    return this.http.post<AdminPrize>(`${ADMIN_API}/prizes`, body);
-  }
-
-  updatePrize(id: string, body: Omit<AdminPrize, 'id'>): Observable<AdminPrize> {
-    return this.http.put<AdminPrize>(`${ADMIN_API}/prizes/${encodeURIComponent(id)}`, body);
-  }
-
-  deletePrize(id: string): Observable<unknown> {
-    return this.http.delete(`${ADMIN_API}/prizes/${encodeURIComponent(id)}`);
-  }
-
-  upload(file: File): Observable<{ url: string }> {
-    const form = new FormData();
-    form.append('file', file);
-    return this.http.post<{ url: string }>(`${ADMIN_API}/uploads`, form);
-  }
-
-  entries(q: { q?: string; status?: string; page: number; size: number }): Observable<Page<AdminEntry>> {
-    return this.http.get<Page<AdminEntry>>(`${ADMIN_API}/entries`, { params: params(q) });
-  }
-
-  cancelEntry(id: string, reason: string): Observable<unknown> {
-    return this.http.post(`${ADMIN_API}/entries/${encodeURIComponent(id)}/cancel`, { reason });
-  }
-
-  closeDraw(): Observable<{ closedAt: string; export: DrawExport }> {
-    return this.http.post<{ closedAt: string; export: DrawExport }>(`${ADMIN_API}/draw/close`, {});
-  }
-
-  createExport(): Observable<DrawExport> {
-    return this.http.post<DrawExport>(`${ADMIN_API}/draw/exports`, {});
-  }
-
-  exports(): Observable<DrawExport[]> {
-    return this.http.get<DrawExport[]>(`${ADMIN_API}/draw/exports`);
-  }
-
-  downloadExport(id: string): Observable<HttpResponse<Blob>> {
-    return this.http.get(`${ADMIN_API}/draw/exports/${encodeURIComponent(id)}/download`, {
-      responseType: 'blob',
-      observe: 'response',
-    });
   }
 }
 
@@ -148,7 +203,7 @@ export function filenameFrom(response: HttpResponse<Blob>, fallback: string): st
   return plain ? plain[1] : fallback;
 }
 
-/** Declenche le telechargement d'un Blob dans le navigateur. */
+/** Déclenche le téléchargement d'un Blob dans le navigateur. */
 export function saveBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -158,12 +213,4 @@ export function saveBlob(blob: Blob, filename: string): void {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-/** Empreinte SHA-256 (hex) calculee dans le navigateur. */
-export async function sha256Hex(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
 }

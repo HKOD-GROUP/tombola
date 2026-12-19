@@ -26,20 +26,21 @@ import type {
 } from '@stripe/stripe-js';
 
 import { environment } from '../../../environments/environment';
-import { PaymentSession } from '../../core/models/tombola.models';
+import { PaymentSession } from '../../core/models/esper.models';
 import { CartService } from '../../core/services/cart.service';
-import { GameService } from '../../core/services/game.service';
 import { OrderService } from '../../core/services/order.service';
+import { ShopService } from '../../core/services/shop.service';
 import { parseApiError } from '../../core/utils/api-error';
-import { formatEuros, plural } from '../../core/utils/format';
-import { PAYMENT_APPEARANCE, PAYMENT_FONTS } from './payment-appearance';
+import { formatEuros } from '../../core/utils/format';
+import { PaymentLogosComponent } from '../../shared/components/payment-logos.component';
+import { PAYMENT_APPEARANCE, paymentFonts } from './payment-appearance';
 
 type State = 'loading' | 'ready' | 'unpayable' | 'expired' | 'failed';
 
 const GENERIC_ERROR = 'Le paiement n’a pas abouti. Vérifiez vos informations ou essayez un autre moyen de paiement.';
 
 /**
- * Etape 2 : paiement integre a la page. Les champs carte (et Apple Pay /
+ * Paiement (`/commande/paiement/:reference`), integre a la page. Les champs carte (et Apple Pay /
  * Google Pay quand l'appareil les propose) sont rendus par le prestataire de
  * paiement dans des cadres securises, habilles aux couleurs du site. Aucune
  * redirection, aucune marque tierce : seule la page 3-D Secure de la banque
@@ -48,7 +49,7 @@ const GENERIC_ERROR = 'Le paiement n’a pas abouti. Vérifiez vos informations 
 @Component({
   selector: 'app-payment',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, PaymentLogosComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './payment.component.html',
 })
@@ -58,7 +59,7 @@ export class PaymentComponent {
 
   private readonly orders = inject(OrderService);
   private readonly cart = inject(CartService);
-  readonly game = inject(GameService);
+  private readonly shopService = inject(ShopService);
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
@@ -71,7 +72,7 @@ export class PaymentComponent {
   readonly icClock = Clock;
   readonly icLoader = Loader2;
   readonly formatEuros = formatEuros;
-  readonly plural = plural;
+  readonly shop = this.shopService.view;
 
   readonly state = signal<State>('loading');
   readonly session = signal<PaymentSession | null>(null);
@@ -91,10 +92,6 @@ export class PaymentComponent {
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
   });
   readonly lowTime = computed(() => this.remainingMs() < 5 * 60_000);
-  readonly associationCents = computed(() => {
-    const s = this.session();
-    return s ? Math.floor((s.itemsCents * this.game.associationPercent()) / 100) : 0;
-  });
 
   private stripe: Stripe | null = null;
   private elements: StripeElements | null = null;
@@ -102,7 +99,7 @@ export class PaymentComponent {
   private expressElement: StripeExpressCheckoutElement | null = null;
 
   constructor() {
-    this.game.loadGame().subscribe();
+    this.shopService.load().subscribe();
     afterNextRender(() => {
       const id = setInterval(() => {
         this.now.set(Date.now());
@@ -121,22 +118,19 @@ export class PaymentComponent {
   }
 
   private async init(): Promise<void> {
-    const reference = this.reference();
-    let session = this.orders.takeCachedSession(reference);
-    if (!session) {
-      try {
-        session = await firstValueFrom(this.orders.paymentSession(reference));
-      } catch (err) {
-        await this.handleUnpayable(err);
-        return;
-      }
+    let session: PaymentSession;
+    try {
+      session = await firstValueFrom(this.orders.paymentSession(this.reference()));
+    } catch (err) {
+      await this.handleUnpayable(err);
+      return;
     }
     this.session.set(session);
     if (new Date(session.expiresAt).getTime() <= Date.now()) {
       this.state.set('expired');
       return;
     }
-    this.cart.setPendingOrder({ reference: session.orderReference, expiresAt: session.expiresAt });
+    this.cart.setPendingOrder({ reference: session.reference || this.reference(), expiresAt: session.expiresAt });
     this.state.set('ready');
 
     try {
@@ -163,11 +157,11 @@ export class PaymentComponent {
     const stripe = this.stripe!;
     const elements = stripe.elements({
       mode: 'payment',
-      amount: session.totalCents,
-      currency: 'eur',
+      amount: session.amountCents,
+      currency: (session.currency || 'eur').toLowerCase(),
       paymentMethodTypes: ['card'],
       appearance: PAYMENT_APPEARANCE,
-      fonts: PAYMENT_FONTS,
+      fonts: paymentFonts(location.origin),
       locale: 'fr',
     });
     this.elements = elements;
@@ -231,7 +225,7 @@ export class PaymentComponent {
       return;
     }
 
-    const returnUrl = `${environment.siteUrl.replace(/\/+$/, '')}/paiement/succes?ref=${encodeURIComponent(session.orderReference)}`;
+    const returnUrl = `${environment.siteUrl.replace(/\/+$/, '')}/paiement/succes?ref=${encodeURIComponent(session.reference || this.reference())}`;
     const result = await this.stripe.confirmPayment({
       elements: this.elements,
       clientSecret: session.clientSecret,

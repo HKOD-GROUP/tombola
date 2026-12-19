@@ -1,13 +1,13 @@
 {
-  "name": "tombola",
+  "name": "esper",
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve --port 4208",
+    "start": "ng serve --host 0.0.0.0 --port 4208",
     "build": "ng build",
     "build:dev": "ng build --configuration=dev",
     "watch": "ng build --watch --configuration development",
-    "serve:ssr:tombola": "node dist/tombola/server/server.mjs"
+    "serve:ssr:esper": "node dist/esper/server/server.mjs"
   },
   "private": true,
   "dependencies": {

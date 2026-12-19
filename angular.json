@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "tombola": {
+    "esper": {
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
@@ -17,7 +17,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/tombola",
+            "outputPath": "dist/esper",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -109,13 +109,13 @@
           },
           "configurations": {
             "production": {
-              "buildTarget": "tombola:build:production"
+              "buildTarget": "esper:build:production"
             },
             "development": {
-              "buildTarget": "tombola:build:development"
+              "buildTarget": "esper:build:development"
             },
             "dev": {
-              "buildTarget": "tombola:build:dev"
+              "buildTarget": "esper:build:dev"
             }
           },
           "defaultConfiguration": "development"

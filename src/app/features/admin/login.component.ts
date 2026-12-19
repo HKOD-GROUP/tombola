@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Loader2, Lock, LucideAngularModule } from 'lucide-angular';
 
 import { AdminAuthService } from '../../core/services/admin-auth.service';
-import { parseApiError } from '../../core/utils/api-error';
+import { adminError } from './admin-ui';
 import { BrandMarkComponent } from '../../shared/components/brand-mark.component';
 
 @Component({
@@ -17,13 +18,16 @@ import { BrandMarkComponent } from '../../shared/components/brand-mark.component
       <form class="card w-full max-w-sm p-6" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <div class="mb-5 flex items-center gap-2">
           <app-brand-mark [size]="28" />
-          <span class="font-display text-lg font-semibold">Back-office</span>
+          <span class="text-xs font-medium uppercase tracking-label">Back-office</span>
         </div>
-        <h1 class="mb-4 text-xl">Connexion</h1>
+        <h1 class="mb-4 !text-2xl">Connexion</h1>
         <label class="label" for="password">Mot de passe</label>
         <input id="password" type="password" class="input" formControlName="password" autocomplete="current-password" autofocus />
         @if (error()) {
           <p class="alert-error mt-3" role="alert">{{ error() }}</p>
+        }
+        @if (expired() && !error()) {
+          <p class="alert-info mt-3">Connectez-vous pour accéder à cette page.</p>
         }
         <button type="submit" class="btn-primary mt-5 w-full" [disabled]="loading() || form.invalid">
           <lucide-icon [img]="loading() ? icLoader : icLock" [size]="17" [class.spin]="loading()" aria-hidden="true" />
@@ -40,6 +44,8 @@ export class AdminLoginComponent {
   readonly form = inject(FormBuilder).nonNullable.group({ password: ['', Validators.required] });
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  /** Arrivée depuis une page protégée (`?retour=`) sans session valide. */
+  readonly expired = computed(() => !!this.retour());
   readonly icLock = Lock;
   readonly icLoader = Loader2;
 
@@ -62,8 +68,8 @@ export class AdminLoginComponent {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        const e = parseApiError(err, 'Connexion impossible.');
-        this.error.set(e.status === 401 && !e.code ? 'Mot de passe incorrect.' : e.message);
+        const bare401 = err instanceof HttpErrorResponse && err.status === 401 && !(err.error as { code?: string } | null)?.code;
+        this.error.set(bare401 ? 'Mot de passe incorrect.' : adminError(err, 'Connexion impossible.'));
       },
     });
   }

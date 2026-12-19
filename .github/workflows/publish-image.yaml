@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
 
 env:
-  DOCKER_IMAGE: ghcr.io/hermann93360/tombola
-  RELEASE_NAME: tombola
+  DOCKER_IMAGE: ghcr.io/hermann93360/esper
+  RELEASE_NAME: esper
   CHART_DIR: .helm-chart/angular-app
 
 jobs:
@@ -29,11 +29,11 @@ jobs:
 
       - name: Build Docker Image
         run: |
-          docker build . -t ghcr.io/hermann93360/tombola:${{ github.sha }}
+          docker build . -t ghcr.io/hermann93360/esper:${{ github.sha }}
 
       - name: Push Docker Image
         run: |
-          docker push ghcr.io/hermann93360/tombola:${{ github.sha }}
+          docker push ghcr.io/hermann93360/esper:${{ github.sha }}
           echo "Here, docker tag : ${{ github.sha }}"
   deploy:
     name: Deploy to Kubernetes

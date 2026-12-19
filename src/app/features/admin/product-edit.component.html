@@ -1,0 +1,362 @@
+<a routerLink="/admin/produits" class="mb-4 inline-flex items-center gap-1.5 text-sm no-underline">
+  <lucide-icon [img]="icBack" [size]="15" aria-hidden="true" /> Produits
+</a>
+
+@if (loading()) {
+  <div class="card h-64 animate-pulse !bg-ink-200" aria-hidden="true"></div>
+  <p class="sr-only" role="status">Chargement du produit…</p>
+} @else if (loadError()) {
+  <div class="alert-error flex flex-wrap items-center justify-between gap-3" role="alert">
+    <span>{{ loadError() }}</span>
+    <button type="button" class="btn-secondary btn-sm" (click)="load()">Réessayer</button>
+  </div>
+} @else {
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <h1 class="min-w-0 break-words">{{ title() }}</h1>
+    @if (product(); as p) {
+      <div class="flex flex-wrap items-center gap-2">
+        @if (p.active) {
+          <a [href]="'/produit/' + p.slug" target="_blank" rel="noopener" class="btn-ghost btn-sm">
+            <lucide-icon [img]="icExternal" [size]="15" aria-hidden="true" /> Voir en boutique
+          </a>
+        } @else {
+          <span class="badge-ink">Inactif</span>
+        }
+        @if (p.soldOut) {
+          <span class="badge-danger">Épuisé</span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (notice()) {
+    <p class="alert-success mb-4" role="status">{{ notice() }}</p>
+  }
+
+  @if (!categories().length) {
+    <p class="alert-info mb-4">
+      Aucune catégorie n’existe encore. <a routerLink="/admin/categories">Créez d’abord une catégorie</a> pour pouvoir enregistrer un produit.
+    </p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="space-y-5">
+    <!-- Informations -->
+    <section class="card grid gap-4 p-5 sm:grid-cols-2">
+      <h2 class="sm:col-span-2">Informations</h2>
+      <div>
+        <label class="label" for="name">Nom</label>
+        <input id="name" class="input" formControlName="name" autocomplete="off" />
+        <app-field-error [control]="form.controls.name" [messages]="{ required: 'Le nom est obligatoire.' }" />
+      </div>
+      <div>
+        <label class="label" for="slug">Slug (adresse de la fiche)</label>
+        <input id="slug" class="input font-mono" formControlName="slug" autocomplete="off" placeholder="généré à partir du nom" />
+        <app-field-error [control]="form.controls.slug" [messages]="{ pattern: 'Minuscules, chiffres et tirets uniquement (ex. t-shirt-trefle).' }" />
+        <p class="hint">
+          /produit/{{ form.controls.slug.value || '…' }}
+          @if (!isNewProduct()) { — le modifier change l’adresse publique de la fiche. }
+        </p>
+      </div>
+      <div>
+        <label class="label" for="universe">Univers</label>
+        <select id="universe" class="input" formControlName="universe">
+          <option value="" disabled>Choisir…</option>
+          @for (u of universes; track u.value) {
+            <option [value]="u.value">{{ u.label }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.universe" [messages]="{ required: 'Choisissez un univers.' }" />
+      </div>
+      <div>
+        <label class="label" for="categoryId">Catégorie</label>
+        <select id="categoryId" class="input" formControlName="categoryId">
+          <option value="" disabled>Choisir…</option>
+          @for (c of categories(); track c.id) {
+            <option [value]="c.id">{{ c.name }}{{ c.active ? '' : ' (inactive)' }}</option>
+          }
+        </select>
+        <app-field-error [control]="form.controls.categoryId" [messages]="{ required: 'Choisissez une catégorie.' }" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="label" for="description">Description</label>
+        <textarea id="description" class="input !min-h-[140px]" formControlName="description"></textarea>
+        <app-field-error [control]="form.controls.description" />
+      </div>
+      <div class="sm:col-span-2">
+        <label class="label" for="sizeGuide">Guide des tailles <span class="normal-case tracking-normal text-ink-400">(facultatif)</span></label>
+        <textarea id="sizeGuide" class="input" formControlName="sizeGuide" placeholder="Ex. : Taille normalement. Le mannequin mesure 1,82 m et porte un M."></textarea>
+        <app-field-error [control]="form.controls.sizeGuide" />
+      </div>
+    </section>
+
+    <!-- Prix et mise en vente -->
+    <section class="card grid gap-4 p-5 sm:grid-cols-2">
+      <h2 class="sm:col-span-2">Prix et mise en vente</h2>
+      <div>
+        <label class="label" for="price">Prix (€ TTC)</label>
+        <input id="price" class="input" inputmode="decimal" formControlName="price" placeholder="49,90" autocomplete="off" />
+        <app-field-error [control]="form.controls.price" [messages]="{ required: 'Le prix est obligatoire.' }" />
+      </div>
+      <div>
+        <label class="label" for="compareAtPrice">Prix barré (€) <span class="normal-case tracking-normal text-ink-400">(facultatif)</span></label>
+        <input id="compareAtPrice" class="input" inputmode="decimal" formControlName="compareAtPrice" placeholder="69,90" autocomplete="off"
+          [class.!border-danger-600]="form.hasError('compareAt') && form.controls.compareAtPrice.touched" />
+        <app-field-error [control]="form.controls.compareAtPrice" />
+        @if (form.hasError('compareAt') && form.controls.compareAtPrice.touched) {
+          <p class="field-error" role="alert">Le prix barré doit être supérieur au prix de vente.</p>
+        } @else {
+          <p class="hint">Ancien prix affiché barré à côté du prix de vente.</p>
+        }
+      </div>
+      <fieldset class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:flex-wrap sm:gap-x-8">
+        <legend class="sr-only">Mise en vente</legend>
+        <label class="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" class="checkbox" formControlName="active" />
+          <span>Actif <span class="block text-xs text-ink-500">visible et achetable en boutique</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" class="checkbox" formControlName="featured" />
+          <span>Mis en avant <span class="block text-xs text-ink-500">sélection de la page d’accueil</span></span>
+        </label>
+        <label class="flex items-start gap-2.5 text-sm">
+          <input type="checkbox" class="checkbox" formControlName="isNew" />
+          <span>Nouveauté <span class="block text-xs text-ink-500">pastille « Nouveau » sur la carte</span></span>
+        </label>
+      </fieldset>
+    </section>
+
+    <!-- Images -->
+    <section class="card p-5">
+      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
+        <h2>Images <span class="text-sm font-normal text-ink-500">({{ images().length }}/{{ maxImages }})</span></h2>
+        <div>
+          <input #files id="product-images" type="file" multiple class="peer sr-only" [accept]="imageAccept" (change)="pickImages(files)" />
+          @if (images().length < maxImages) {
+            <label for="product-images" class="btn-secondary btn-sm cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-esper" [class.pointer-events-none]="uploading()" [class.opacity-45]="uploading()">
+              <lucide-icon [img]="uploading() ? icLoader : icUpload" [size]="15" [class.spin]="uploading()" aria-hidden="true" />
+              {{ uploading() ? 'Envoi…' : 'Ajouter des images' }}
+            </label>
+          }
+        </div>
+      </div>
+      <p class="mb-4 text-xs text-ink-500">
+        JPEG, PNG, WebP ou GIF, 5 Mo maximum, de préférence au format portrait 3:4. La première image est la principale, la deuxième s’affiche au survol.
+      </p>
+      @if (imageError()) {
+        <p class="alert-error mb-4" role="alert">{{ imageError() }}</p>
+      }
+      @if (images().length) {
+        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          @for (url of images(); track $index; let i = $index; let first = $first; let last = $last) {
+            <li class="border border-line bg-white">
+              <div class="relative aspect-[3/4] bg-mist">
+                <img [src]="url" [alt]="'Image ' + (i + 1)" class="absolute inset-0 h-full w-full object-cover" loading="lazy" />
+                @if (first) {
+                  <span class="badge-dark absolute left-1.5 top-1.5">Principale</span>
+                }
+              </div>
+              <div class="flex items-center justify-between">
+                <span>
+                  <button type="button" class="icon-btn !h-9 !w-9 disabled:opacity-30" [disabled]="first" (click)="moveImage(i, -1)" [attr.aria-label]="'Avancer l’image ' + (i + 1)" title="Avancer">
+                    <lucide-icon [img]="icLeft" [size]="15" aria-hidden="true" />
+                  </button>
+                  <button type="button" class="icon-btn !h-9 !w-9 disabled:opacity-30" [disabled]="last" (click)="moveImage(i, 1)" [attr.aria-label]="'Reculer l’image ' + (i + 1)" title="Reculer">
+                    <lucide-icon [img]="icRight" [size]="15" aria-hidden="true" />
+                  </button>
+                </span>
+                <button type="button" class="icon-btn !h-9 !w-9 hover:!text-danger-600" (click)="removeImage(i)" [attr.aria-label]="'Retirer l’image ' + (i + 1)" title="Retirer">
+                  <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="border border-dashed border-ink-300 px-4 py-8 text-center text-sm text-ink-500">
+          Aucune image : la boutique affichera un bloc provisoire.
+        </p>
+      }
+    </section>
+
+    <!-- Variantes -->
+    <section class="card p-5">
+      <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
+        <h2>Variantes <span class="text-sm font-normal text-ink-500">({{ variants.length }})</span></h2>
+        <button type="button" class="btn-secondary btn-sm" (click)="addVariant()">
+          <lucide-icon [img]="icPlus" [size]="15" aria-hidden="true" /> Ajouter une variante
+        </button>
+      </div>
+      <p class="mb-4 text-xs text-ink-500">
+        Une variante = une taille dans une couleur, avec son propre stock. Le SKU est généré automatiquement s’il est laissé vide.
+      </p>
+
+      <!-- Grille rapide -->
+      <details class="mb-5 border border-line bg-ink-50" [open]="!variants.length">
+        <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Ajout rapide : grille tailles × couleurs</summary>
+        <div class="space-y-4 border-t border-line p-4" [formGroup]="grid" (keydown.enter)="$event.preventDefault(); generateGrid()">
+          <div>
+            <label class="label" for="grid-sizes">Tailles (séparées par des virgules)</label>
+            <input id="grid-sizes" class="input" formControlName="sizes" placeholder="S, M, L, XL" autocomplete="off" />
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              @for (preset of sizePresets; track preset.label) {
+                <button type="button" class="border border-ink-300 bg-white px-2.5 py-1 text-xs hover:border-ink" (click)="usePreset(preset.sizes)">{{ preset.label }}</button>
+              }
+              @if (variants.length) {
+                <button type="button" class="border border-ink-300 bg-white px-2.5 py-1 text-xs hover:border-ink" (click)="useExisting()">Reprendre tailles et couleurs existantes</button>
+              }
+            </div>
+          </div>
+          <div>
+            <p class="label">Couleurs</p>
+            <div class="space-y-2" formArrayName="colors">
+              @for (color of gridColors.controls; track color; let i = $index) {
+                <div class="flex items-center gap-2" [formGroupName]="i">
+                  <input type="color" class="input !w-12 shrink-0" [value]="pickerValue(color.controls.hex.value)" (input)="setHex(color.controls.hex, $any($event.target).value)" [attr.aria-label]="'Teinte de la couleur ' + (i + 1)" />
+                  <input class="input min-w-0 flex-1" formControlName="name" placeholder="Nom (ex. Vert émeraude)" [attr.aria-label]="'Nom de la couleur ' + (i + 1)" autocomplete="off" />
+                  <input class="input !w-28 shrink-0 font-mono uppercase" formControlName="hex" placeholder="#025532" maxlength="7" [attr.aria-label]="'Code hexadécimal de la couleur ' + (i + 1)" autocomplete="off" />
+                  <button type="button" class="icon-btn !h-9 !w-9 shrink-0 hover:!text-danger-600" (click)="removeGridColor(i)" [attr.aria-label]="'Retirer la couleur ' + (i + 1)" title="Retirer">
+                    <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" />
+                  </button>
+                </div>
+              }
+            </div>
+            <button type="button" class="mt-2 text-xs underline" (click)="addGridColor()">+ Ajouter une couleur</button>
+          </div>
+          <div class="flex flex-wrap items-end gap-3">
+            <div>
+              <label class="label" for="grid-stock">Stock initial par variante</label>
+              <input id="grid-stock" type="number" min="0" step="1" class="input !w-32" formControlName="stock" />
+            </div>
+            <button type="button" class="btn-dark btn-sm" (click)="generateGrid()">Générer les variantes</button>
+          </div>
+          @if (gridNotice()) {
+            <p class="text-sm text-ink-700" role="status">{{ gridNotice() }}</p>
+          }
+        </div>
+      </details>
+
+      @if (variants.hasError('duplicateVariant')) {
+        <p class="alert-error mb-3" role="alert">La variante « {{ variants.getError('duplicateVariant') }} » apparaît plusieurs fois : chaque couple taille / couleur doit être unique.</p>
+      }
+      @if (variants.hasError('duplicateSku')) {
+        <p class="alert-error mb-3" role="alert">Le SKU « {{ variants.getError('duplicateSku') }} » est utilisé par plusieurs variantes.</p>
+      }
+
+      @if (variants.length) {
+        <div formArrayName="variants">
+          <div class="hidden gap-2 border-b border-ink-300 pb-2 text-[11px] font-medium uppercase tracking-[0.1em] text-ink-500 md:grid md:grid-cols-[1.2fr_0.7fr_1fr_150px_90px_70px_40px]">
+            <span>SKU</span><span>Taille</span><span>Couleur</span><span>Teinte</span><span>Stock</span><span>Active</span><span></span>
+          </div>
+          @for (variant of variants.controls; track variant; let i = $index) {
+            <div [formGroupName]="i" class="grid grid-cols-2 gap-2 border-b border-line py-3 md:grid-cols-[1.2fr_0.7fr_1fr_150px_90px_70px_40px] md:items-start md:py-2">
+              <div class="col-span-2 md:col-span-1">
+                <label class="label md:sr-only" [for]="'v-sku-' + i">SKU</label>
+                <input [id]="'v-sku-' + i" class="input font-mono" formControlName="sku" placeholder="automatique" autocomplete="off"
+                  [readOnly]="isPersisted(variant)" [class.!bg-ink-100]="isPersisted(variant)" [attr.title]="isPersisted(variant) ? 'Le SKU d’une variante enregistrée ne se modifie pas' : null" />
+                <app-field-error [control]="variant.controls.sku" />
+              </div>
+              <div>
+                <label class="label md:sr-only" [for]="'v-size-' + i">Taille</label>
+                <input [id]="'v-size-' + i" class="input" formControlName="size" placeholder="M" autocomplete="off" />
+                <app-field-error [control]="variant.controls.size" [messages]="{ required: 'Taille requise.' }" />
+              </div>
+              <div>
+                <label class="label md:sr-only" [for]="'v-color-' + i">Couleur</label>
+                <input [id]="'v-color-' + i" class="input" formControlName="colorName" placeholder="Noir" autocomplete="off" />
+                <app-field-error [control]="variant.controls.colorName" [messages]="{ required: 'Couleur requise.' }" />
+              </div>
+              <div>
+                <label class="label md:sr-only" [for]="'v-hex-' + i">Teinte (hex)</label>
+                <div class="flex gap-1.5">
+                  <input type="color" class="input !w-11 shrink-0" [value]="pickerValue(variant.controls.colorHex.value)" (input)="setHex(variant.controls.colorHex, $any($event.target).value)" [attr.aria-label]="'Choisir la teinte de la variante ' + (i + 1)" />
+                  <input [id]="'v-hex-' + i" class="input min-w-0 font-mono uppercase" formControlName="colorHex" maxlength="7" placeholder="#171717" autocomplete="off" />
+                </div>
+                <app-field-error [control]="variant.controls.colorHex" [messages]="{ pattern: 'Format #RRGGBB.', required: 'Format #RRGGBB.' }" />
+              </div>
+              <div>
+                <label class="label md:sr-only" [for]="'v-stock-' + i">Stock</label>
+                <input [id]="'v-stock-' + i" type="number" min="0" step="1" inputmode="numeric" class="input" formControlName="stock" />
+                <app-field-error [control]="variant.controls.stock" [messages]="{ required: 'Stock requis.', min: 'Stock positif.' }" />
+                @if (reserved(variant) > 0) {
+                  <p class="hint">+ {{ reserved(variant) }} réservé{{ reserved(variant) > 1 ? 's' : '' }}</p>
+                }
+              </div>
+              <div class="col-span-2 flex items-center justify-between md:contents">
+                <label class="flex items-center gap-2 text-sm md:h-10">
+                  <input type="checkbox" class="checkbox !mt-0" formControlName="active" />
+                  <span class="md:sr-only">Active</span>
+                </label>
+                <button type="button" class="icon-btn !h-10 !w-10 hover:!text-danger-600" (click)="askRemoveVariant(i)" [attr.aria-label]="'Supprimer la variante ' + (i + 1)" title="Supprimer">
+                  <lucide-icon [img]="icTrash" [size]="16" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+        <p class="hint">
+          Le stock est la quantité disponible à la vente. Seuls les stocks que vous modifiez ici sont remplacés à l’enregistrement ;
+          pour un simple réassort, l’écran <a routerLink="/admin/stock">Stock</a> est plus direct.
+        </p>
+      } @else {
+        <p class="border border-dashed border-ink-300 px-4 py-8 text-center text-sm text-ink-500">
+          Aucune variante : le produit ne peut pas être acheté. Utilisez la grille ci-dessus ou « Ajouter une variante ».
+        </p>
+      }
+    </section>
+
+    @if (!isNewProduct()) {
+      <!-- Sur mobile, la suppression sort de la barre fixe pour lui laisser une seule ligne. -->
+      <div class="sm:hidden">
+        <button type="button" class="btn-ghost btn-sm !px-0 !text-danger-600" (click)="confirmDelete.set(true)">
+          <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" /> Supprimer le produit
+        </button>
+      </div>
+    }
+
+    <!-- Barre d'enregistrement -->
+    <div class="sticky bottom-0 z-10 -mx-4 border-t border-line bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:border">
+      @if (error()) {
+        <p class="alert-error mb-3" role="alert">{{ error() }}</p>
+      }
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="submit" class="btn-primary btn-sm" [disabled]="saving() || uploading() || !categories().length">
+            @if (saving()) {
+              <lucide-icon [img]="icLoader" [size]="15" class="spin" aria-hidden="true" />
+            }
+            {{ saving() ? 'Enregistrement…' : isNewProduct() ? 'Créer le produit' : 'Enregistrer' }}
+          </button>
+          <a routerLink="/admin/produits" class="btn-ghost btn-sm">Annuler</a>
+        </div>
+        @if (!isNewProduct()) {
+          <button type="button" class="btn-ghost btn-sm hidden !text-danger-600 sm:inline-flex" (click)="confirmDelete.set(true)">
+            <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" /> Supprimer le produit
+          </button>
+        }
+      </div>
+    </div>
+  </form>
+
+  <app-confirm-dialog
+    [open]="variantToRemove() !== null"
+    title="Retirer cette variante ?"
+    confirmLabel="Retirer"
+    (confirm)="removeVariant()"
+    (cancel)="variantToRemove.set(null)"
+  >
+    La variante « {{ variantLabel(variantToRemove()) }} » sera supprimée à l’enregistrement du produit
+    (ou seulement désactivée si elle a déjà été commandée). Son stock sera perdu.
+  </app-confirm-dialog>
+
+  <app-confirm-dialog
+    [open]="confirmDelete()"
+    title="Supprimer ce produit ?"
+    confirmLabel="Supprimer"
+    [busy]="deleting()"
+    (confirm)="remove()"
+    (cancel)="confirmDelete.set(false)"
+  >
+    « {{ product()?.name }} », ses images et ses {{ product()?.variants?.length ?? 0 }} variante(s) seront supprimés définitivement.
+    S’il a déjà été commandé, il sera seulement désactivé pour préserver l’historique des commandes.
+  </app-confirm-dialog>
+}

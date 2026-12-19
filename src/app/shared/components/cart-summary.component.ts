@@ -1,116 +1,126 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { LucideAngularModule, Minus, Plus, Trash2 } from 'lucide-angular';
 
-import { CartService, MAX_PACKS_PER_ORDER } from '../../core/services/cart.service';
-import { GameService } from '../../core/services/game.service';
-import { formatEuros, plural } from '../../core/utils/format';
+import { CartService } from '../../core/services/cart.service';
+import { ShopService } from '../../core/services/shop.service';
+import { formatEuros } from '../../core/utils/format';
+import { VisualComponent } from './visual.component';
 
-export interface CartTotals {
-  itemsCents: number;
-  shippingCents: number;
-  totalCents: number;
-  chances: number;
-  associationCents: number;
-}
-
-/** Calcule les totaux du panier a partir des prix publics (le back recalcule et fait foi). */
-export function cartTotals(cart: CartService, game: GameService): CartTotals {
-  let itemsCents = 0;
-  let chances = 0;
-  for (const line of cart.lines()) {
-    const pack = game.packByCode(line.packCode);
-    if (pack) {
-      itemsCents += pack.priceCents * line.quantity;
-      chances += pack.chances * line.quantity;
-    }
-  }
-  const shippingCents = itemsCents > 0 ? (game.game()?.shippingFeeCents ?? 0) : 0;
-  const associationCents = Math.floor((itemsCents * game.associationPercent()) / 100);
-  return { itemsCents, shippingCents, totalCents: itemsCents + shippingCents, chances, associationCents };
-}
-
-/** Recapitulatif du panier, editable (boutique) ou en lecture seule (commande). */
+/**
+ * Récapitulatif du panier d'après le dernier devis (`CartService.quote`) :
+ * lignes en lecture seule (option `lines`), sous-total, remise, livraison,
+ * total, seuil de franco et rappel de l'engagement. Les montants viennent
+ * toujours du back ; rien n'est calculé ici hormis le reste à atteindre pour
+ * la livraison offerte.
+ */
 @Component({
   selector: 'app-cart-summary',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [VisualComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (cart.isEmpty()) {
-      <p class="py-4 text-sm text-ink-600">Votre panier est vide. Choisissez un pack pour commencer.</p>
-    } @else {
-      <ul class="divide-y divide-line">
-        @for (line of cart.lines(); track line.key) {
-          @let pack = game.packByCode(line.packCode);
-          <li class="flex gap-3 py-3">
-            <div class="min-w-0 flex-1">
-              <p class="font-display text-[14px] font-extrabold uppercase italic text-ink">{{ pack?.name ?? line.packCode }}</p>
-              @if (line.tshirtSizes.length) {
-                <p class="text-sm text-ink-600">
-                  T-shirt{{ line.tshirtSizes.length > 1 ? 's' : '' }} : {{ line.tshirtSizes.join(' + ') }}
+    @if (quote(); as q) {
+      @if (lines()) {
+        <ul class="mb-5 divide-y divide-line border-b border-line">
+          @for (line of q.lines; track line.sku) {
+            <li class="flex gap-4 py-4 first:pt-0">
+              <app-visual class="w-16 shrink-0" [src]="line.imageUrl" alt="" ratio="3 / 4" label="" />
+              <div class="min-w-0 flex-1 text-sm">
+                <p class="text-ink">{{ line.productName ?? 'Article indisponible' }}</p>
+                <p class="mt-0.5 font-light text-ink-500">
+                  {{ variantLabel(line.colorName, line.size) }}
                 </p>
-              }
-              @if (pack) {
-                <p class="text-xs text-ink-500">{{ plural(pack.chances * line.quantity, 'participation') }}</p>
-              }
-              @if (editable()) {
-                <div class="mt-2 flex items-center gap-2">
-                  <div class="inline-flex items-center rounded-[6px] border border-ink-200 bg-white">
-                    <button type="button" class="flex h-9 w-9 items-center justify-center rounded-[6px] hover:bg-ink-100"
-                      [attr.aria-label]="'Retirer un ' + (pack?.name ?? 'pack')" (click)="cart.setQuantity(line.key, line.quantity - 1)">
-                      <lucide-icon [img]="icMinus" [size]="16" aria-hidden="true" />
-                    </button>
-                    <span class="w-7 text-center text-sm font-semibold tabular-nums" aria-live="polite">{{ line.quantity }}</span>
-                    <button type="button" class="flex h-9 w-9 items-center justify-center rounded-[6px] hover:bg-ink-100 disabled:opacity-40"
-                      [disabled]="cart.count() >= max" [attr.aria-label]="'Ajouter un ' + (pack?.name ?? 'pack')"
-                      (click)="cart.setQuantity(line.key, line.quantity + 1)">
-                      <lucide-icon [img]="icPlus" [size]="16" aria-hidden="true" />
-                    </button>
-                  </div>
-                  <button type="button" class="inline-flex h-9 items-center gap-1 rounded-[6px] px-2 text-sm text-ink-500 hover:bg-ink-100 hover:text-ink"
-                    (click)="cart.remove(line.key)" [attr.aria-label]="'Supprimer ' + (pack?.name ?? 'ce pack') + ' du panier'">
-                    <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" /> Retirer
-                  </button>
-                </div>
-              } @else if (line.quantity > 1) {
-                <p class="text-sm text-ink-600">Quantité : {{ line.quantity }}</p>
-              }
-            </div>
-            <p class="shrink-0 font-medium tabular-nums">{{ pack ? formatEuros(pack.priceCents * line.quantity) : '—' }}</p>
-          </li>
+                <p class="mt-0.5 font-light text-ink-500">Quantité : {{ line.quantity }}</p>
+              </div>
+              <p class="shrink-0 text-sm tabular-nums">{{ formatEuros(line.lineTotalCents) }}</p>
+            </li>
+          }
+        </ul>
+      }
+
+      <dl class="space-y-2.5 text-sm" [class.opacity-50]="cart.quoteLoading()">
+        <div class="flex justify-between gap-4">
+          <dt class="text-ink-600">Sous-total</dt>
+          <dd class="tabular-nums">{{ formatEuros(q.subtotalCents) }}</dd>
+        </div>
+        @if (q.discountCents > 0) {
+          <div class="flex justify-between gap-4 text-esper">
+            <dt>Remise @if (q.promo; as promo) {<span class="font-light">({{ promo.label || promo.code }})</span>}</dt>
+            <dd class="tabular-nums">−&nbsp;{{ formatEuros(q.discountCents) }}</dd>
+          </div>
         }
-      </ul>
-      <dl class="space-y-1.5 border-t border-line pt-3 text-sm">
-        <div class="flex justify-between"><dt class="text-ink-600">Packs</dt><dd class="tabular-nums">{{ formatEuros(totals().itemsCents) }}</dd></div>
-        <div class="flex justify-between">
-          <dt class="text-ink-600">Livraison (France métropolitaine)</dt>
-          <dd class="tabular-nums">{{ game.game() ? formatEuros(totals().shippingCents) : '—' }}</dd>
+        <div class="flex justify-between gap-4">
+          <dt class="text-ink-600">Livraison <span class="font-light text-ink-500">(France métropolitaine)</span></dt>
+          <dd class="tabular-nums">{{ q.shippingCents > 0 ? formatEuros(q.shippingCents) : 'Offerte' }}</dd>
         </div>
-        <div class="flex justify-between pt-1 text-base font-semibold">
-          <dt>Total</dt><dd class="tabular-nums">{{ formatEuros(totals().totalCents) }}</dd>
-        </div>
-        <div class="flex justify-between text-ink-600">
-          <dt>Participations au tirage</dt><dd class="font-bold text-ink">{{ totals().chances }}</dd>
+        <div class="flex justify-between gap-4 border-t border-ink pt-4 text-base font-medium">
+          <dt>Total <span class="text-xs font-light text-ink-500">TTC</span></dt>
+          <dd class="tabular-nums">{{ formatEuros(q.totalCents) }}</dd>
         </div>
       </dl>
-      <p class="mt-3 rounded-[4px] bg-go-50 px-3 py-2 text-xs font-medium text-go-700">
-        Dont {{ formatEuros(totals().associationCents) }} reversés à l’association {{ game.associationName() }}
-        ({{ game.associationPercent() }} % du montant des packs).
+
+      @if (freeShippingRemaining(); as remaining) {
+        <div class="mt-5">
+          <p class="text-xs text-ink-600">
+            Plus que <strong class="font-medium text-ink">{{ formatEuros(remaining, true) }}</strong> pour profiter de la livraison offerte.
+          </p>
+          <div class="mt-2 h-0.5 bg-ink-200" aria-hidden="true">
+            <div class="h-full bg-esper transition-[width] duration-500 ease-esper" [style.width.%]="freeShippingProgress()"></div>
+          </div>
+        </div>
+      }
+
+      <p class="mt-5 bg-esper-50 px-4 py-3 text-xs leading-5 text-esper-800">
+        {{ shop().associationPercent }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
       </p>
+    } @else if (cart.quoteLoading()) {
+      <div class="space-y-3" aria-hidden="true">
+        <div class="h-4 w-full animate-pulse bg-ink-100"></div>
+        <div class="h-4 w-full animate-pulse bg-ink-100"></div>
+        <div class="h-6 w-full animate-pulse bg-ink-100"></div>
+      </div>
+      <p class="sr-only" role="status">Calcul du total…</p>
+    } @else if (cart.quoteError()) {
+      <p class="text-sm text-ink-600">{{ cart.quoteError() }}</p>
     }
   `,
+  host: { class: 'block' },
 })
 export class CartSummaryComponent {
   readonly cart = inject(CartService);
-  readonly game = inject(GameService);
-  readonly editable = input(true);
-  readonly max = MAX_PACKS_PER_ORDER;
+  private readonly shopService = inject(ShopService);
 
-  readonly icMinus = Minus;
-  readonly icPlus = Plus;
-  readonly icTrash = Trash2;
+  /** Affiche aussi les lignes du panier, en lecture seule (page de commande). */
+  readonly lines = input(false);
+
   readonly formatEuros = formatEuros;
-  readonly plural = plural;
+  readonly quote = this.cart.quote;
+  readonly shop = this.shopService.view;
 
-  readonly totals = computed(() => cartTotals(this.cart, this.game));
+  /** Montant restant avant la livraison offerte ; `null` si sans objet. */
+  readonly freeShippingRemaining = computed<number | null>(() => {
+    const q = this.quote();
+    const threshold = this.shopService.shop()?.freeShippingThresholdCents;
+    if (!q || typeof threshold !== 'number' || threshold <= 0 || q.shippingCents <= 0) {
+      return null;
+    }
+    const remaining = threshold - (q.subtotalCents - q.discountCents);
+    return remaining > 0 ? remaining : null;
+  });
+
+  readonly freeShippingProgress = computed(() => {
+    const q = this.quote();
+    const threshold = this.shopService.shop()?.freeShippingThresholdCents;
+    if (!q || typeof threshold !== 'number' || threshold <= 0) {
+      return 0;
+    }
+    return Math.max(0, Math.min(100, ((q.subtotalCents - q.discountCents) / threshold) * 100));
+  });
+
+  constructor() {
+    this.shopService.load().subscribe();
+  }
+
+  variantLabel(color: string | null, size: string | null): string {
+    return [color, size ? `Taille ${size}` : null].filter(Boolean).join(' · ');
+  }
 }

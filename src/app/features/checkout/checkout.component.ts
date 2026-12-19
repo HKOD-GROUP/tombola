@@ -1,26 +1,29 @@
 import { ChangeDetectionStrategy, Component, ElementRef, afterNextRender, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { ArrowLeft, Loader2, Lock, LucideAngularModule } from 'lucide-angular';
+import { Loader2, Lock, LucideAngularModule } from 'lucide-angular';
 
-import { CheckoutRequest } from '../../core/models/tombola.models';
+import { CheckoutRequest } from '../../core/models/esper.models';
 import { CartService, PendingOrder } from '../../core/services/cart.service';
-import { GameService } from '../../core/services/game.service';
 import { OrderService } from '../../core/services/order.service';
 import { parseApiError } from '../../core/utils/api-error';
 import { formatEuros } from '../../core/utils/format';
-import {
-  EMAIL_PATTERN,
-  adultValidator,
-  frenchPhoneValidator,
-  normalizeFrenchPhone,
-  postalCodeValidator,
-} from '../../core/utils/validators';
-import { CartSummaryComponent, cartTotals } from '../../shared/components/cart-summary.component';
+import { EMAIL_PATTERN, frenchPhoneValidator, normalizeFrenchPhone, postalCodeValidator } from '../../core/utils/validators';
+import { CartSummaryComponent } from '../../shared/components/cart-summary.component';
 
-const IDENTITY_KEY = 'tombola_identity_v1';
-type FieldName = 'firstName' | 'lastName' | 'birthDate' | 'email' | 'phone' | 'addressLine1' | 'addressLine2' | 'postalCode' | 'city';
+const IDENTITY_KEY = 'esper_identity_v1';
 
+type FieldName = 'firstName' | 'lastName' | 'email' | 'phone' | 'line1' | 'line2' | 'postalCode' | 'city';
+
+/** Codes d'erreur qui renvoient l'acheteur vers son panier. */
+const CART_ERROR_CODES = new Set(['ESPER_OUT_OF_STOCK', 'ESPER_PRODUCT_UNAVAILABLE', 'ESPER_INVALID_LINES', 'ESPER_VARIANT_NOT_FOUND']);
+
+/**
+ * Commande (`/commande`, rendu navigateur uniquement) : coordonnées, adresse de
+ * livraison en France métropolitaine, récapitulatif du devis, acceptation des
+ * CGV, puis `POST /public/orders/checkout`. Achat sans compte. La commande
+ * créée réserve le stock ; le paiement se fait à l'étape suivante.
+ */
 @Component({
   selector: 'app-checkout',
   standalone: true,
@@ -30,13 +33,11 @@ type FieldName = 'firstName' | 'lastName' | 'birthDate' | 'email' | 'phone' | 'a
 })
 export class CheckoutComponent {
   readonly cart = inject(CartService);
-  readonly game = inject(GameService);
   private readonly orders = inject(OrderService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
-  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly icBack = ArrowLeft;
   readonly icLock = Lock;
   readonly icLoader = Loader2;
   readonly formatEuros = formatEuros;
@@ -44,40 +45,38 @@ export class CheckoutComponent {
   readonly ready = signal(false);
   readonly submitting = signal(false);
   readonly error = signal<string | null>(null);
-  readonly stockProblem = signal(false);
+  /** L'erreur concerne le contenu du panier : on propose d'y retourner. */
+  readonly cartProblem = signal(false);
   readonly pending = signal<PendingOrder | null>(null);
-  readonly totals = computed(() => cartTotals(this.cart, this.game));
-
-  readonly form = this.fb.nonNullable.group({
-    firstName: ['', [Validators.required, Validators.maxLength(80)]],
-    lastName: ['', [Validators.required, Validators.maxLength(80)]],
-    birthDate: ['', [Validators.required, adultValidator]],
-    email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN), Validators.maxLength(160)]],
-    phone: ['', [Validators.required, frenchPhoneValidator]],
-    addressLine1: ['', [Validators.required, Validators.maxLength(160)]],
-    addressLine2: ['', [Validators.maxLength(160)]],
-    postalCode: ['', [Validators.required, postalCodeValidator]],
-    city: ['', [Validators.required, Validators.maxLength(80)]],
-    acceptRules: [false, Validators.requiredTrue],
-    certifyAccurate: [false, Validators.requiredTrue],
-    marketingOptIn: [false],
-  });
-
   /** Erreurs serveur par champ (`fieldErrors`). */
   readonly serverErrors = signal<Partial<Record<FieldName, string>>>({});
 
+  readonly form = this.fb.nonNullable.group({
+    firstName: ['', [Validators.required, Validators.maxLength(100)]],
+    lastName: ['', [Validators.required, Validators.maxLength(100)]],
+    email: ['', [Validators.required, Validators.pattern(EMAIL_PATTERN), Validators.maxLength(255)]],
+    phone: ['', [Validators.required, frenchPhoneValidator]],
+    line1: ['', [Validators.required, Validators.maxLength(255)]],
+    line2: ['', [Validators.maxLength(255)]],
+    postalCode: ['', [Validators.required, postalCodeValidator]],
+    city: ['', [Validators.required, Validators.maxLength(120)]],
+    acceptTerms: [false, Validators.requiredTrue],
+  });
+
+  /** Le devis est prêt et aucune ligne ne bloque. */
+  readonly canSubmit = computed(() => !!this.cart.quote() && !this.cart.quoteLoading() && !this.cart.quoteError() && !this.cart.hasIssues() && !this.submitting());
+
   constructor() {
-    this.game.loadGame().subscribe();
-    this.game.loadPacks().subscribe();
     afterNextRender(() => {
       this.cart.restore();
+      this.cart.refreshQuote();
       this.pending.set(this.cart.getPendingOrder());
       this.restoreIdentity();
       this.ready.set(true);
     });
   }
 
-  show(name: string): boolean {
+  show(name: FieldName | 'acceptTerms'): boolean {
     const c = this.form.get(name);
     return !!c && c.invalid && (c.touched || c.dirty);
   }
@@ -88,15 +87,14 @@ export class CheckoutComponent {
 
   submit(): void {
     this.error.set(null);
-    this.stockProblem.set(false);
+    this.cartProblem.set(false);
     this.serverErrors.set({});
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       this.focusFirstInvalid();
       return;
     }
-    if (this.cart.isEmpty()) {
-      this.error.set('Votre panier est vide.');
+    if (this.cart.isEmpty() || this.submitting()) {
       return;
     }
     const v = this.form.getRawValue();
@@ -104,25 +102,26 @@ export class CheckoutComponent {
       customer: {
         firstName: v.firstName.trim(),
         lastName: v.lastName.trim(),
-        birthDate: v.birthDate,
         email: v.email.trim().toLowerCase(),
         phone: normalizeFrenchPhone(v.phone.trim()),
-        addressLine1: v.addressLine1.trim(),
-        addressLine2: v.addressLine2.trim() || null,
+      },
+      shippingAddress: {
+        line1: v.line1.trim(),
+        line2: v.line2.trim() || null,
         postalCode: v.postalCode.trim(),
         city: v.city.trim(),
+        country: 'FR',
       },
-      items: this.cart.toCheckoutItems(),
-      acceptRules: v.acceptRules,
-      certifyAccurate: v.certifyAccurate,
-      marketingOptIn: v.marketingOptIn,
+      lines: this.cart.lines().map((l) => ({ ...l })),
+      // Seul un code accepté par le devis est transmis.
+      promoCode: this.cart.quote()?.promo?.code ?? null,
+      acceptTerms: true,
     };
     this.saveIdentity();
     this.submitting.set(true);
     this.orders.checkout(request).subscribe({
-      next: (session) => {
-        this.cart.setPendingOrder({ reference: session.orderReference, expiresAt: session.expiresAt });
-        void this.router.navigate(['/commande/paiement', session.orderReference]);
+      next: (order) => {
+        void this.router.navigate(['/commande/paiement', order.reference]);
       },
       error: (err: unknown) => {
         this.submitting.set(false);
@@ -130,41 +129,37 @@ export class CheckoutComponent {
         if (e.fieldErrors.length) {
           const map: Partial<Record<FieldName, string>> = {};
           for (const fe of e.fieldErrors) {
-            const name = fe.field.replace(/^customer\./, '') as FieldName;
-            map[name] = fe.message;
+            // « customer.firstName », « shippingAddress.line1 » → nom du champ du formulaire.
+            map[fe.field.replace(/^.*\./, '') as FieldName] = fe.message;
           }
           this.serverErrors.set(map);
         }
-        if (e.code === 'OUT_OF_STOCK' || e.code === 'PACK_NOT_FOUND' || e.code === 'INVALID_SIZES') {
-          this.stockProblem.set(true);
-          this.game.loadStock().subscribe();
-          this.game.loadPacks(true).subscribe();
+        if (e.code && CART_ERROR_CODES.has(e.code)) {
+          this.cartProblem.set(true);
+          this.cart.refreshQuote();
+        } else if (e.code?.startsWith('ESPER_PROMO_')) {
+          // Code promo devenu inapplicable : le devis rechargé le retire, la
+          // tentative suivante part sans lui au lieu d'échouer à l'identique.
+          this.cart.refreshQuote();
         }
-        if (e.code === 'GAME_NOT_OPEN') {
-          this.game.loadGame(true).subscribe();
-        }
-        this.error.set(e.fieldErrors.length && !e.code ? 'Merci de corriger les champs signalés.' : e.message);
-        setTimeout(() => this.host.nativeElement.querySelector('#erreur-commande')?.focus());
+        this.error.set(e.message);
+        setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('#erreur-commande')?.focus());
       },
     });
   }
 
   private focusFirstInvalid(): void {
-    setTimeout(() => {
-      const el = this.host.nativeElement.querySelector('.ng-invalid[formControlName]') as HTMLElement | null;
-      el?.focus();
-    });
+    setTimeout(() => this.host.nativeElement.querySelector<HTMLElement>('.ng-invalid[formControlName]')?.focus());
   }
 
+  /** Coordonnées gardées le temps de la session (retour depuis le paiement). */
   private saveIdentity(): void {
     try {
-      const { acceptRules, certifyAccurate, marketingOptIn, ...identity } = this.form.getRawValue();
-      void acceptRules;
-      void certifyAccurate;
-      void marketingOptIn;
+      const { acceptTerms, ...identity } = this.form.getRawValue();
+      void acceptTerms;
       sessionStorage.setItem(IDENTITY_KEY, JSON.stringify(identity));
     } catch {
-      // stockage indisponible : pas grave
+      // Stockage indisponible : sans conséquence.
     }
   }
 
@@ -172,7 +167,9 @@ export class CheckoutComponent {
     try {
       const raw = sessionStorage.getItem(IDENTITY_KEY);
       if (raw) {
-        this.form.patchValue(JSON.parse(raw) as Record<string, string>);
+        const { acceptTerms, ...identity } = JSON.parse(raw) as Record<string, string>;
+        void acceptTerms;
+        this.form.patchValue(identity);
       }
     } catch {
       // ignore

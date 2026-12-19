@@ -20,12 +20,12 @@ import { PagerComponent } from './pager.component';
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Produits</h1>
-      <a routerLink="/admin/produits/nouveau" class="btn-primary btn-sm">
+      <a data-tour="products-new" routerLink="/admin/produits/nouveau" class="btn-primary btn-sm">
         <lucide-icon [img]="icPlus" [size]="16" aria-hidden="true" /> Nouveau produit
       </a>
     </div>
 
-    <div class="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_150px_200px_150px]">
+    <div data-tour="products-filters" class="card mb-4 grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_150px_200px_150px]">
       <div class="relative">
         <label class="sr-only" for="q">Rechercher un produit</label>
         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400"><lucide-icon [img]="icSearch" [size]="16" aria-hidden="true" /></span>
@@ -69,7 +69,7 @@ import { PagerComponent } from './pager.component';
       </div>
     }
 
-    <div class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
+    <div data-tour="products-table" class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
       <table class="table-admin">
         <thead>
           <tr>
@@ -86,7 +86,7 @@ import { PagerComponent } from './pager.component';
           @for (p of result()?.items ?? []; track p.id) {
             <tr>
               <td>
-                <a [routerLink]="['/admin/produits', p.id]" class="flex items-center gap-3 no-underline">
+                <a data-tour="products-link" [routerLink]="['/admin/produits', p.id]" class="flex items-center gap-3 no-underline">
                   <span class="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden bg-mist">
                     @if (cover(p); as src) {
                       <img [src]="src" alt="" class="h-full w-full object-cover" loading="lazy" />
@@ -112,14 +112,14 @@ import { PagerComponent } from './pager.component';
               </td>
               <td class="hidden text-right tabular-nums sm:table-cell">{{ p.totalStock }}</td>
               <td class="hidden sm:table-cell">
-                <span class="flex flex-wrap gap-1">
+                <span data-tour="products-badges" class="flex flex-wrap gap-1">
                   <span [class]="p.active ? 'badge-go' : 'badge-ink'">{{ p.active ? 'Actif' : 'Inactif' }}</span>
                   @if (p.soldOut) { <span class="badge-danger">Épuisé</span> }
                   @if (p.featured) { <span class="badge-dark">En avant</span> }
                   @if (p.isNew) { <span class="badge-ink">Nouveau</span> }
                 </span>
               </td>
-              <td class="whitespace-nowrap text-right">
+              <td data-tour="products-row-actions" class="whitespace-nowrap text-right">
                 <a [routerLink]="['/admin/produits', p.id]" class="icon-btn !h-9 !w-9" [attr.aria-label]="'Modifier ' + p.name" title="Modifier">
                   <lucide-icon [img]="icEdit" [size]="16" aria-hidden="true" />
                 </a>

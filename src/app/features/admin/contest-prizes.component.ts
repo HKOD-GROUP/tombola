@@ -21,7 +21,7 @@ import { ImageFieldComponent } from './image-field.component';
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2>Lots</h2>
       @if (!editing()) {
-        <button type="button" class="btn-primary btn-sm" (click)="startCreate()">
+        <button data-tour="prizes-new" type="button" class="btn-primary btn-sm" (click)="startCreate()">
           <lucide-icon [img]="icPlus" [size]="16" aria-hidden="true" /> Nouveau lot
         </button>
       }
@@ -35,7 +35,7 @@ import { ImageFieldComponent } from './image-field.component';
     }
 
     @if (editing(); as mode) {
-      <form #formEl class="card mb-5 grid gap-4 p-5 sm:grid-cols-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form data-tour="prizes-form" #formEl class="card mb-5 grid gap-4 p-5 sm:grid-cols-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <h2 class="sm:col-span-4">{{ mode === 'new' ? 'Nouveau lot' : 'Modifier « ' + mode.title + ' »' }}</h2>
         <div>
           <label class="label" for="prize-rank">Rang</label>
@@ -58,12 +58,12 @@ import { ImageFieldComponent } from './image-field.component';
           <textarea id="prize-description" class="input" formControlName="description"></textarea>
           <app-field-error [control]="form.controls.description" />
         </div>
-        <div class="sm:col-span-4">
+        <div data-tour="prize-image" class="sm:col-span-4">
           <app-image-field label="Visuel" hint="JPEG, PNG ou WebP, 5 Mo maximum." [url]="imageUrl()" (urlChange)="imageUrl.set($event)" />
         </div>
         <div class="flex flex-wrap gap-2 sm:col-span-4">
           <button type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
-          <button type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="editing.set(null)">Annuler</button>
+          <button data-tour="prizes-cancel" type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="editing.set(null)">Annuler</button>
         </div>
       </form>
     }
@@ -76,12 +76,12 @@ import { ImageFieldComponent } from './image-field.component';
         Liste indisponible. <button type="button" class="ml-1 underline" (click)="load()">Réessayer</button>
       </div>
     } @else if (!prizes().length) {
-      <div class="card px-5 py-10 text-center text-sm text-ink-500">Aucun lot pour le moment.</div>
+      <div data-tour="prizes-empty" class="card px-5 py-10 text-center text-sm text-ink-500">Aucun lot pour le moment.</div>
     } @else {
-      <ul class="space-y-3">
+      <ul data-tour="prizes-list" class="space-y-3">
         @for (p of prizes(); track p.id) {
           <li class="card p-4">
-            <div class="flex items-start gap-3">
+            <div data-tour="prizes-item" class="flex items-start gap-3">
               <div class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden border border-line bg-mist">
                 @if (p.imageUrl) {
                   <img [src]="p.imageUrl" alt="" class="h-full w-full object-cover" />
@@ -106,7 +106,7 @@ import { ImageFieldComponent } from './image-field.component';
               </div>
             </div>
 
-            <form class="mt-3 border-t border-line pt-3" (submit)="$event.preventDefault(); saveWinner(p, winner.value)">
+            <form data-tour="prizes-winner" class="mt-3 border-t border-line pt-3" (submit)="$event.preventDefault(); saveWinner(p, winner.value)">
               <label class="label" [for]="'winner-' + p.id">Numéro gagnant</label>
               <div class="flex flex-wrap items-center gap-2">
                 <input #winner [id]="'winner-' + p.id" class="input !w-44 font-mono uppercase" autocomplete="off" placeholder="ESP-T-000001" maxlength="20"

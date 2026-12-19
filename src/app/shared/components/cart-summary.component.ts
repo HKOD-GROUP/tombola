@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 
 import { CartService } from '../../core/services/cart.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
 import { formatEuros } from '../../core/utils/format';
 import { ContestEntriesNoteComponent } from '../../features/contest/components/contest-entries.component';
 import { VisualComponent } from './visual.component';
@@ -50,7 +51,12 @@ import { VisualComponent } from './visual.component';
           </div>
         }
         <div class="flex justify-between gap-4">
-          <dt class="text-ink-600">Livraison <span class="font-light text-ink-500">(France métropolitaine)</span></dt>
+          <dt class="text-ink-600">
+            Livraison
+            @if (site.text('cart.shipping.zone'); as zone) {
+              <span class="font-light text-ink-500">({{ zone }})</span>
+            }
+          </dt>
           <dd class="tabular-nums">{{ q.shippingCents > 0 ? formatEuros(q.shippingCents) : 'Offerte' }}</dd>
         </div>
         <div class="flex justify-between gap-4 border-t border-ink pt-4 text-base font-medium">
@@ -70,9 +76,9 @@ import { VisualComponent } from './visual.component';
         </div>
       }
 
-      <p class="mt-5 bg-esper-50 px-4 py-3 text-xs leading-5 text-esper-800">
-        {{ shop().associationPercent }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
-      </p>
+      @if (site.text('cart.engagement.text'); as engagement) {
+        <p class="mt-5 bg-esper-50 px-4 py-3 text-xs leading-5 text-esper-800">{{ engagement }}</p>
+      }
 
       <!-- Rappel du jeu concours : masqué si désactivé ou sans participation -->
       <app-contest-entries-note class="mt-4" [count]="q.contestEntries" />
@@ -99,6 +105,7 @@ export class CartSummaryComponent {
   readonly formatEuros = formatEuros;
   readonly quote = this.cart.quote;
   readonly shop = this.shopService.view;
+  readonly site = inject(SiteContentService);
 
   /** Montant restant avant la livraison offerte ; `null` si sans objet. */
   readonly freeShippingRemaining = computed<number | null>(() => {

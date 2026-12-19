@@ -32,6 +32,7 @@ export const routes: Routes = [
     pathMatch: 'full',
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
     data: seo({
+      siteDefault: true,
       title: 'ESPER — Vêtements de créateur pour homme, femme et enfant',
       description:
         'ESPER, marque de créateur premium et engagée : vêtements pour homme, femme et enfant. 10 % du chiffre d’affaires reversés à des associations.',
@@ -131,7 +132,13 @@ export const routes: Routes = [
   contentPage('faq', 'Questions fréquentes', 'Les réponses aux questions les plus fréquentes sur les commandes, les tailles et la livraison.'),
   contentPage('mentions-legales', 'Mentions légales', 'Éditeur, hébergeur et contact du site.'),
   contentPage('cgv', 'Conditions générales de vente', 'Conditions générales de vente de la boutique ESPER.'),
+  contentPage('cgu', 'Conditions générales d’utilisation', 'Conditions générales d’utilisation du site ESPER.'),
   contentPage('confidentialite', 'Politique de confidentialité', 'Comment vos données personnelles sont utilisées et protégées.'),
+  {
+    // Pages libres créées dans le back-office (Contenus) : titre et description posés par le composant.
+    path: 'pages/:slug',
+    loadComponent: () => import('./features/content/content-page.component').then((m) => m.ContentPageComponent),
+  },
 
   {
     // Jeu concours (contrat, section 12) : seulement si activé, sinon retour à l'accueil (302 en SSR).

@@ -34,7 +34,7 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
       <p class="alert-error mb-4" role="alert">{{ error() }}</p>
     }
 
-    <section class="card mb-5 p-5">
+    <section data-tour="draw-close" class="card mb-5 p-5">
       <h2 class="mb-3">Clôture</h2>
       @if (contestError()) {
         <div class="alert-error flex flex-wrap items-center justify-between gap-3" role="alert">
@@ -64,11 +64,11 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
             </p>
           </div>
           @if (c.closedAt) {
-            <button type="button" class="btn-secondary btn-sm" (click)="confirm.set('reopen')">
+            <button data-tour="draw-close-button" type="button" class="btn-secondary btn-sm" (click)="confirm.set('reopen')">
               <lucide-icon [img]="icOpen" [size]="16" aria-hidden="true" /> Rouvrir le concours
             </button>
           } @else {
-            <button type="button" class="btn-danger btn-sm" (click)="confirm.set('close')">
+            <button data-tour="draw-close-button" type="button" class="btn-danger btn-sm" (click)="confirm.set('close')">
               <lucide-icon [img]="icLock" [size]="16" aria-hidden="true" /> Clôturer le concours
             </button>
           }
@@ -79,7 +79,7 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
     <section>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2>Exports du tirage</h2>
-        <button type="button" class="btn-primary btn-sm" (click)="askGenerate()" [disabled]="generating()">
+        <button data-tour="draw-generate" type="button" class="btn-primary btn-sm" (click)="askGenerate()" [disabled]="generating()">
           <lucide-icon [img]="icNew" [size]="16" aria-hidden="true" /> {{ generating() ? 'Génération…' : 'Générer un export' }}
         </button>
       </div>
@@ -95,11 +95,11 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
           Liste indisponible. <button type="button" class="ml-1 underline" (click)="loadExports()">Réessayer</button>
         </div>
       } @else if (!exports().length) {
-        <div class="card px-5 py-10 text-center text-sm text-ink-500">Aucun export généré pour le moment.</div>
+        <div data-tour="draw-empty" class="card px-5 py-10 text-center text-sm text-ink-500">Aucun export généré pour le moment.</div>
       } @else {
         <ul class="space-y-3">
           @for (x of exports(); track x.id) {
-            <li class="card p-4">
+            <li data-tour="draw-export" class="card p-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="min-w-0 text-sm">
                   <p class="font-medium">{{ x.createdAt ? 'Export du ' + date(x.createdAt) : 'Export' }}</p>
@@ -108,11 +108,11 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
                     @if (x.filename) { · <span class="break-all font-mono">{{ x.filename }}</span> }
                   </p>
                 </div>
-                <button type="button" class="btn-secondary btn-sm" (click)="download(x)" [disabled]="downloading() === x.id">
+                <button data-tour="draw-download" type="button" class="btn-secondary btn-sm" (click)="download(x)" [disabled]="downloading() === x.id">
                   <lucide-icon [img]="icDownload" [size]="16" aria-hidden="true" /> {{ downloading() === x.id ? 'Téléchargement…' : 'Télécharger' }}
                 </button>
               </div>
-              <div class="mt-3 border-t border-line pt-3">
+              <div data-tour="draw-hash" class="mt-3 border-t border-line pt-3">
                 <p class="text-xs text-ink-500">Empreinte SHA-256</p>
                 <div class="mt-1 flex flex-wrap items-center gap-2">
                   <code class="min-w-0 select-all break-all text-xs">{{ x.sha256 }}</code>

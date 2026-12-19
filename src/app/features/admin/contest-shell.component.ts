@@ -11,7 +11,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
     <h1 class="mb-1">Jeu-concours</h1>
     <p class="mb-4 text-sm text-ink-500">Chaque commande payée pendant le concours donne des participations, selon le barème réglé ici.</p>
 
-    <nav class="mb-5 flex gap-1 overflow-x-auto border-b border-line" aria-label="Jeu-concours">
+    <nav data-tour="contest-tabs" class="mb-5 flex gap-1 overflow-x-auto border-b border-line" aria-label="Jeu-concours">
       @for (tab of tabs; track tab.path) {
         <a
           [routerLink]="tab.path"

@@ -19,19 +19,19 @@ import { PagerComponent } from './pager.component';
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Commandes</h1>
-      <button type="button" class="btn-secondary btn-sm" (click)="exportShipping()" [disabled]="exporting()">
+      <button data-tour="orders-export" type="button" class="btn-secondary btn-sm" (click)="exportShipping()" [disabled]="exporting()">
         <lucide-icon [img]="icDownload" [size]="16" aria-hidden="true" />
         {{ exporting() ? 'Export…' : exportLabel() }}
       </button>
     </div>
 
-    <div class="card mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_170px_170px]">
-      <div class="relative">
+    <div data-tour="orders-filters" class="card mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_170px_170px]">
+      <div data-tour="orders-search" class="relative">
         <label class="sr-only" for="q">Rechercher une commande</label>
         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400"><lucide-icon [img]="icSearch" [size]="16" aria-hidden="true" /></span>
         <input id="q" type="search" class="input !pl-9" placeholder="Référence, nom ou e-mail" [ngModel]="q()" (ngModelChange)="search$.next($event)" />
       </div>
-      <div>
+      <div data-tour="orders-filter-status">
         <label class="sr-only" for="status">Statut</label>
         <select id="status" class="input" [ngModel]="status()" (ngModelChange)="status.set($event); reload()">
           <option value="">Tous les statuts</option>
@@ -40,7 +40,7 @@ import { PagerComponent } from './pager.component';
           }
         </select>
       </div>
-      <div>
+      <div data-tour="orders-filter-shipping">
         <label class="sr-only" for="shipping">Expédition</label>
         <select id="shipping" class="input" [ngModel]="shipping()" (ngModelChange)="shipping.set($event); reload()">
           <option value="">Toutes expéditions</option>
@@ -57,7 +57,7 @@ import { PagerComponent } from './pager.component';
       </div>
     }
 
-    <div class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
+    <div data-tour="orders-table" class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
       <table class="table-admin">
         <thead>
           <tr>
@@ -73,7 +73,7 @@ import { PagerComponent } from './pager.component';
           @for (o of result()?.items ?? []; track o.id) {
             <tr>
               <td>
-                <a [routerLink]="['/admin/commandes', o.id]" class="whitespace-nowrap font-mono font-medium">{{ o.reference }}</a>
+                <a [attr.data-tour]="o.status === 'PAID' ? (o.shippingStatus === 'SHIPPED' ? 'orders-link-shipped' : 'orders-link-toship') : 'orders-link'" [routerLink]="['/admin/commandes', o.id]" class="whitespace-nowrap font-mono font-medium">{{ o.reference }}</a>
                 <span class="block text-xs text-ink-500 lg:hidden">{{ date(o.createdAt) }}</span>
                 <span class="block text-xs text-ink-500 sm:hidden">{{ o.customer.firstName }} {{ o.customer.lastName }}</span>
               </td>
@@ -85,7 +85,7 @@ import { PagerComponent } from './pager.component';
               <td class="hidden text-right tabular-nums md:table-cell">{{ itemCount(o) }}</td>
               <td class="whitespace-nowrap text-right tabular-nums">{{ euros(o.totalCents) }}</td>
               <td>
-                <span class="flex flex-wrap gap-1">
+                <span data-tour="orders-badges" class="flex flex-wrap gap-1">
                   <span [class]="statusBadges[o.status]">{{ statusLabels[o.status] }}</span>
                   @if (o.status === 'PAID' && o.shippingStatus) {
                     <span [class]="o.shippingStatus === 'SHIPPED' ? 'badge-ink' : 'badge-todo'">{{ shippingLabels[o.shippingStatus] }}</span>

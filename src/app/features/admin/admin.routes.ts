@@ -52,12 +52,18 @@ export const ADMIN_ROUTES: Routes = [
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./pages.component').then((m) => m.AdminPagesComponent),
       },
+      {
+        path: 'apparence',
+        canDeactivate: [unsavedChangesGuard],
+        loadComponent: () => import('./appearance.component').then((m) => m.AdminAppearanceComponent),
+      },
       { path: 'messages', loadComponent: () => import('./messages.component').then((m) => m.AdminMessagesComponent) },
       {
         path: 'reglages',
         canDeactivate: [unsavedChangesGuard],
         loadComponent: () => import('./settings.component').then((m) => m.AdminSettingsComponent),
       },
+      { path: 'formation', loadComponent: () => import('./formation.component').then((m) => m.AdminFormationComponent) },
       { path: '**', redirectTo: '' },
     ],
   },

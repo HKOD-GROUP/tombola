@@ -20,6 +20,7 @@ import {
   AdminProductInput,
   AdminProductQuery,
   AdminSettings,
+  AdminSiteText,
   AdminShipRequest,
   AdminStats,
   AdminStockItem,
@@ -172,6 +173,25 @@ export class AdminApiService {
 
   updatePage(slug: string, body: ContentPageInput): Observable<ContentPage> {
     return this.http.put<ContentPage>(`${ADMIN_API}/pages/${id(slug)}`, body);
+  }
+
+  createPage(body: ContentPageInput): Observable<ContentPage> {
+    return this.http.post<ContentPage>(`${ADMIN_API}/pages`, body);
+  }
+
+  deletePage(slug: string): Observable<void> {
+    return this.http.delete<void>(`${ADMIN_API}/pages/${id(slug)}`);
+  }
+
+  /* ---------- Apparence et textes ---------- */
+
+  siteTexts(): Observable<AdminSiteText[]> {
+    return this.http.get<AdminSiteText[]>(`${ADMIN_API}/site-texts`);
+  }
+
+  /** Mise à jour partielle ; `null` rétablit la valeur par défaut. */
+  updateSiteTexts(values: Record<string, string | null>): Observable<AdminSiteText[]> {
+    return this.http.put<AdminSiteText[]>(`${ADMIN_API}/site-texts`, { values });
   }
 
   /* ---------- Messages de contact ---------- */

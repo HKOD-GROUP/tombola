@@ -4,6 +4,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 
 import { environment } from '../../../environments/environment';
+import { SiteContentService } from './site-content.service';
 
 /** Metadonnees d'une page : titre, description, image de partage, indexation. */
 export interface SeoConfig {
@@ -19,6 +20,8 @@ export interface SeoConfig {
   readonly noindex?: boolean;
   /** Chemin canonique, par defaut l'URL courante sans query ni fragment. */
   readonly canonicalPath?: string;
+  /** Page d'accueil : titre et description viennent des textes configurables (`seo.title`, `seo.description`). */
+  readonly siteDefault?: boolean;
 }
 
 export const SITE_NAME = 'ESPER';
@@ -40,14 +43,34 @@ export class SeoService {
   private readonly titleService = inject(Title);
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
+  private readonly site = inject(SiteContentService);
+  private last: SeoConfig | null = null;
 
   readonly siteUrl = environment.siteUrl.replace(/\/+$/, '');
 
-  apply(config: SeoConfig): void {
+  /** Rejoue la derniere configuration : a appeler quand les textes configurables viennent d'arriver. */
+  refresh(): void {
+    if (this.last) {
+      this.apply(this.last);
+    }
+  }
+
+  apply(source: SeoConfig): void {
+    this.last = source;
+    // Accueil : titre et description configurables (un texte vide garde ceux de la route).
+    const config: SeoConfig = source.siteDefault
+      ? {
+          ...source,
+          title: this.site.text('seo.title').trim() || source.title,
+          description: this.site.text('seo.description').trim() || source.description,
+        }
+      : source;
     const path = config.canonicalPath ?? this.currentPath();
     const url = this.absolute(path);
-    const image = this.absolute(config.image || DEFAULT_OG_IMAGE);
-    const isDefaultImage = !config.image || config.image === DEFAULT_OG_IMAGE;
+    // Image de partage : celle de la page, sinon celle du back-office, sinon l'image d'origine.
+    const siteImage = config.image ? '' : this.site.raw('seo.image').trim();
+    const image = this.absolute(config.image || siteImage || DEFAULT_OG_IMAGE);
+    const isDefaultImage = !siteImage && (!config.image || config.image === DEFAULT_OG_IMAGE);
     const imageAlt = config.imageAlt ?? (isDefaultImage ? DEFAULT_OG_IMAGE_ALT : config.title);
 
     this.titleService.setTitle(config.title);

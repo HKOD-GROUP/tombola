@@ -118,6 +118,8 @@ const ADMIN_CODE_MESSAGES: Record<string, string> = {
   ESPER_CATEGORY_NOT_EMPTY: 'Cette catégorie contient encore des produits : déplacez-les ou supprimez-les d’abord.',
   ESPER_CATEGORY_SLUG_ALREADY_USED: 'Une autre catégorie utilise déjà ce slug.',
   ESPER_PROMO_CODE_ALREADY_USED: 'Ce code promo existe déjà.',
+  ESPER_PAGE_SLUG_ALREADY_USED: 'Une autre page utilise déjà cette adresse.',
+  ESPER_SYSTEM_PAGE: 'Cette page fait partie du site : elle ne peut être ni supprimée ni déplacée.',
   ESPER_PRODUCT_NOT_FOUND: 'Produit introuvable.',
   ESPER_ORDER_NOT_FOUND: 'Commande introuvable.',
   ESPER_ORDER_NOT_SHIPPABLE: 'Seule une commande payée peut être expédiée.',

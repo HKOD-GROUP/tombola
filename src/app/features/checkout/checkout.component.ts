@@ -5,6 +5,7 @@ import { Loader2, Lock, LucideAngularModule } from 'lucide-angular';
 
 import { CheckoutRequest } from '../../core/models/esper.models';
 import { CartService, PendingOrder } from '../../core/services/cart.service';
+import { SiteContentService } from '../../core/services/site-content.service';
 import { OrderService } from '../../core/services/order.service';
 import { parseApiError } from '../../core/utils/api-error';
 import { formatEuros } from '../../core/utils/format';
@@ -33,6 +34,7 @@ const CART_ERROR_CODES = new Set(['ESPER_OUT_OF_STOCK', 'ESPER_PRODUCT_UNAVAILAB
 })
 export class CheckoutComponent {
   readonly cart = inject(CartService);
+  readonly site = inject(SiteContentService);
   private readonly orders = inject(OrderService);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);

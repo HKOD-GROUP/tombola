@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { ProductCard, UNIVERSES } from '../../core/models/esper.models';
 import { CatalogService } from '../../core/services/catalog.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
+import { SiteLinkDirective } from '../../shared/components/site-link.directive';
 import { BrandMarkComponent } from '../../shared/components/brand-mark.component';
 import { ProductCardComponent } from '../../shared/components/product-card.component';
 import { VisualComponent } from '../../shared/components/visual.component';
@@ -16,13 +18,15 @@ import { VisualComponent } from '../../shared/components/visual.component';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, VisualComponent, ProductCardComponent, BrandMarkComponent],
+  imports: [RouterLink, VisualComponent, ProductCardComponent, BrandMarkComponent, SiteLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
 })
 export class HomeComponent {
   readonly shopService = inject(ShopService);
   private readonly catalog = inject(CatalogService);
+  /** Textes et options d'affichage réglés dans le back-office (« Apparence et textes »). */
+  readonly site = inject(SiteContentService);
 
   readonly shop = this.shopService.view;
   readonly featured = signal<ProductCard[]>([]);
@@ -33,7 +37,12 @@ export class HomeComponent {
   readonly universes = computed(() => {
     const shop = this.shop();
     const images = { MEN: shop.menImageUrl, WOMEN: shop.womenImageUrl, KIDS: shop.kidsImageUrl };
-    return UNIVERSES.map((u) => ({ ...u, imageUrl: images[u.universe] ?? null }));
+    const labels = {
+      MEN: this.site.text('home.universes.men.label'),
+      WOMEN: this.site.text('home.universes.women.label'),
+      KIDS: this.site.text('home.universes.kids.label'),
+    };
+    return UNIVERSES.map((u) => ({ ...u, label: labels[u.universe] || u.label, imageUrl: images[u.universe] ?? null }));
   });
 
   constructor() {

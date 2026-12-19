@@ -20,7 +20,7 @@ type Filter = 'todo' | 'done' | 'all';
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Messages</h1>
-      <div>
+      <div data-tour="messages-filter">
         <label class="sr-only" for="msg-filter">Afficher</label>
         <select id="msg-filter" class="input !w-auto" [ngModel]="filter()" (ngModelChange)="filter.set($event); reload()">
           <option value="todo">À traiter</option>
@@ -37,9 +37,9 @@ type Filter = 'todo' | 'done' | 'all';
       </div>
     }
 
-    <ul class="space-y-3" [class.opacity-60]="loading() && result()">
+    <ul data-tour="messages-list" class="space-y-3" [class.opacity-60]="loading() && result()">
       @for (m of result()?.items ?? []; track m.id) {
-        <li class="card p-4 sm:p-5" [class.!border-l-2]="!m.handled" [class.!border-l-esper]="!m.handled">
+        <li data-tour="messages-item" class="card p-4 sm:p-5" [class.!border-l-2]="!m.handled" [class.!border-l-esper]="!m.handled">
           <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
             <div class="min-w-0">
               <h2 class="break-words">{{ m.subject || 'Sans objet' }}</h2>
@@ -54,11 +54,11 @@ type Filter = 'todo' | 'done' | 'all';
           </div>
           <p class="mt-3 whitespace-pre-line break-words text-sm leading-relaxed text-ink-800">{{ m.message }}</p>
           <div class="mt-4 flex flex-wrap gap-2">
-            <a class="btn-secondary btn-sm" [href]="replyLink(m)">
+            <a data-tour="messages-reply" class="btn-secondary btn-sm" [href]="replyLink(m)">
               <lucide-icon [img]="icMail" [size]="15" aria-hidden="true" /> Répondre par e-mail
             </a>
             @if (!m.handled) {
-              <button type="button" class="btn-primary btn-sm" [disabled]="marking() === m.id" (click)="markHandled(m)">
+              <button data-tour="messages-handle" type="button" class="btn-primary btn-sm" [disabled]="marking() === m.id" (click)="markHandled(m)">
                 <lucide-icon [img]="icCheck" [size]="15" aria-hidden="true" />
                 {{ marking() === m.id ? 'Patientez…' : 'Marquer comme traité' }}
               </button>

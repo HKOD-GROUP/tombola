@@ -45,7 +45,7 @@ interface PromoState {
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Promotions</h1>
       @if (!editing()) {
-        <button type="button" class="btn-primary btn-sm" (click)="startCreate()">
+        <button data-tour="promos-new" type="button" class="btn-primary btn-sm" (click)="startCreate()">
           <lucide-icon [img]="icPlus" [size]="16" aria-hidden="true" /> Nouveau code promo
         </button>
       }
@@ -59,26 +59,26 @@ interface PromoState {
     }
 
     @if (editing(); as mode) {
-      <form #formEl class="card mb-5 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form data-tour="promos-form" #formEl class="card mb-5 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <h2 class="sm:col-span-2 lg:col-span-4">{{ mode === 'new' ? 'Nouveau code promo' : 'Modifier « ' + mode.code + ' »' }}</h2>
-        <div>
+        <div data-tour="promo-code">
           <label class="label" for="promo-code">Code</label>
           <input id="promo-code" class="input font-mono uppercase" formControlName="code" autocomplete="off" placeholder="BIENVENUE10" />
           <app-field-error [control]="form.controls.code" [messages]="{ required: 'Le code est obligatoire.', pattern: 'Lettres, chiffres, tirets et tirets bas uniquement.' }" />
         </div>
-        <div class="lg:col-span-3">
+        <div data-tour="promo-label" class="lg:col-span-3">
           <label class="label" for="promo-label">Libellé (affiché au client)</label>
           <input id="promo-label" class="input" formControlName="label" autocomplete="off" placeholder="10 % de bienvenue" />
           <app-field-error [control]="form.controls.label" [messages]="{ required: 'Le libellé est obligatoire.' }" />
         </div>
-        <div>
+        <div data-tour="promo-type">
           <label class="label" for="promo-type">Type</label>
           <select id="promo-type" class="input" formControlName="type">
             <option value="PERCENT">Pourcentage</option>
             <option value="FIXED">Montant fixe</option>
           </select>
         </div>
-        <div>
+        <div data-tour="promo-value">
           <label class="label" for="promo-value">{{ form.controls.type.value === 'PERCENT' ? 'Réduction (%)' : 'Réduction (€)' }}</label>
           <input id="promo-value" class="input" inputmode="decimal" formControlName="value" autocomplete="off"
             [placeholder]="form.controls.type.value === 'PERCENT' ? '10' : '5,00'"
@@ -88,12 +88,12 @@ interface PromoState {
             <p class="field-error" role="alert">{{ valueError() }}</p>
           }
         </div>
-        <div>
+        <div data-tour="promo-min">
           <label class="label" for="promo-min">Minimum de commande (€)</label>
           <input id="promo-min" class="input" inputmode="decimal" formControlName="minOrder" autocomplete="off" placeholder="aucun" />
           <app-field-error [control]="form.controls.minOrder" />
         </div>
-        <div>
+        <div data-tour="promo-max">
           <label class="label" for="promo-max">Quota d’utilisations</label>
           <input id="promo-max" type="number" min="1" step="1" inputmode="numeric" class="input" formControlName="maxUses" placeholder="illimité" />
           <app-field-error [control]="form.controls.maxUses" [messages]="{ min: 'Au moins 1, ou laissez vide pour illimité.' }" />
@@ -101,12 +101,12 @@ interface PromoState {
             <p class="hint">Déjà utilisé {{ mode.usedCount }} fois.</p>
           }
         </div>
-        <div class="sm:col-span-1 lg:col-span-2">
+        <div data-tour="promo-start" class="sm:col-span-1 lg:col-span-2">
           <label class="label" for="promo-start">Début de validité (heure de Paris)</label>
           <input id="promo-start" type="datetime-local" class="input" formControlName="startsAt" />
           <p class="hint">Vide : valable dès maintenant.</p>
         </div>
-        <div class="sm:col-span-1 lg:col-span-2">
+        <div data-tour="promo-end" class="sm:col-span-1 lg:col-span-2">
           <label class="label" for="promo-end">Fin de validité (heure de Paris)</label>
           <input id="promo-end" type="datetime-local" class="input" formControlName="endsAt" [class.!border-danger-600]="form.hasError('dates')" />
           @if (form.hasError('dates')) {
@@ -115,18 +115,18 @@ interface PromoState {
             <p class="hint">Vide : sans date de fin.</p>
           }
         </div>
-        <label class="flex items-start gap-2.5 text-sm sm:col-span-2 lg:col-span-4">
+        <label data-tour="promo-active" class="flex items-start gap-2.5 text-sm sm:col-span-2 lg:col-span-4">
           <input type="checkbox" class="checkbox" formControlName="active" />
           <span>Actif <span class="block text-xs text-ink-500">un code inactif est refusé au panier, quelles que soient ses dates</span></span>
         </label>
-        <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+        <div data-tour="promo-save" class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
           <button type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
-          <button type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="editing.set(null)">Annuler</button>
+          <button data-tour="promos-cancel" type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="editing.set(null)">Annuler</button>
         </div>
       </form>
     }
 
-    <div class="card overflow-x-auto">
+    <div data-tour="promos-table" class="card overflow-x-auto">
       <table class="table-admin">
         <thead>
           <tr>
@@ -156,8 +156,8 @@ interface PromoState {
                 }
               </td>
               <td class="hidden whitespace-nowrap text-right tabular-nums sm:table-cell">{{ uses(p) }}</td>
-              <td><span [class]="st.badge">{{ st.label }}</span></td>
-              <td class="whitespace-nowrap text-right">
+              <td data-tour="promos-state"><span [class]="st.badge">{{ st.label }}</span></td>
+              <td data-tour="promos-row-actions" class="whitespace-nowrap text-right">
                 <button type="button" class="icon-btn !h-9 !w-9" (click)="startEdit(p)" [attr.aria-label]="'Modifier ' + p.code" title="Modifier">
                   <lucide-icon [img]="icEdit" [size]="16" aria-hidden="true" />
                 </button>

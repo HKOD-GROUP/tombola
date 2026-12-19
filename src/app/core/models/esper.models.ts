@@ -314,6 +314,23 @@ export interface ContentPage {
   title: string;
   body: string;
   updatedAt: string;
+  /** Lien vers la page dans le pied de page (absent sur un ancien back : affichée). */
+  showInFooter?: boolean;
+  /** Page du site à URL fixe (non supprimable) ; sinon page libre servie à `/pages/{slug}`. */
+  system?: boolean;
+}
+
+/** Page listée dans le pied de page (`GET /public/site`). */
+export interface SiteFooterPage {
+  slug: string;
+  title: string;
+  system: boolean;
+}
+
+/** `GET /public/site` : textes, visuels et options configurables (clé → valeur en vigueur). */
+export interface PublicSite {
+  texts: Record<string, string>;
+  footerPages: SiteFooterPage[];
 }
 
 /** Corps de `POST /public/contact` (réponse 202). */
@@ -619,8 +636,26 @@ export type PromotionInput = Omit<Promotion, 'id' | 'usedCount'>;
 
 /** Corps de `PUT /pages/{slug}`. */
 export interface ContentPageInput {
+  /** Obligatoire à la création ; en modification, renomme une page libre. */
+  slug?: string;
   title: string;
   body: string;
+  showInFooter?: boolean;
+}
+
+export type SiteTextType = 'TEXT' | 'LONG_TEXT' | 'MARKDOWN' | 'IMAGE' | 'LINK' | 'BOOLEAN';
+
+/** `GET /site-texts` : entrée du registre des textes configurables, avec sa valeur en vigueur. */
+export interface AdminSiteText {
+  key: string;
+  group: string;
+  label: string;
+  type: SiteTextType;
+  hint?: string | null;
+  maxLength: number;
+  defaultValue: string;
+  value: string;
+  overridden: boolean;
 }
 
 export interface ContactMessage {

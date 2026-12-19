@@ -54,7 +54,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
       <p class="sr-only" role="status">Chargement du concours…</p>
     } @else {
       @if (contest(); as c) {
-        <dl class="mb-5 grid grid-cols-3 gap-3">
+        <dl data-tour="contest-stats" class="mb-5 grid grid-cols-3 gap-3">
           <div class="card p-4">
             <dt class="text-xs text-ink-500">Participations actives</dt>
             <dd class="mt-1 text-xl font-medium tabular-nums">{{ count(c.activeEntries) }}</dd>
@@ -76,16 +76,16 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
       }
 
       <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5" novalidate>
-        <section class="card p-5" [class.!border-flame-500]="form.controls.enabled.value">
+        <section data-tour="contest-activation" class="card p-5" [class.!border-flame-500]="form.controls.enabled.value">
           <h2 class="mb-3">Activation</h2>
-          <div class="mb-4 flex gap-3 border border-flame-100 bg-flame-50 px-4 py-3 text-sm text-flame-700" role="note">
+          <div data-tour="contest-warning" class="mb-4 flex gap-3 border border-flame-100 bg-flame-50 px-4 py-3 text-sm text-flame-700" role="note">
             <span class="mt-0.5 shrink-0"><lucide-icon [img]="icWarn" [size]="18" aria-hidden="true" /></span>
             <p>
               <strong class="font-medium">Ne pas activer avant validation juridique du règlement et des lots.</strong>
               Tant que le concours est désactivé, rien n’est visible sur la boutique (ni lots, ni règlement, ni barème) et aucune commande ne donne de participation.
             </p>
           </div>
-          <label class="flex items-start gap-2.5 text-sm">
+          <label data-tour="contest-enable" class="flex items-start gap-2.5 text-sm">
             <input type="checkbox" class="checkbox" [checked]="form.controls.enabled.value" (click)="toggleEnabled($event)" />
             <span>Activer le jeu-concours
               <span class="block text-xs text-ink-500">{{ form.controls.enabled.value ? 'Activé — effectif après enregistrement.' : 'Désactivé (réglage par défaut).' }}</span>
@@ -93,14 +93,14 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
           </label>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="contest-presentation" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Présentation</h2>
-          <div class="sm:col-span-2">
+          <div data-tour="contest-title" class="sm:col-span-2">
             <label class="label" for="contest-title">Titre</label>
             <input id="contest-title" class="input" formControlName="title" autocomplete="off" placeholder="Jeu concours de lancement ESPER" />
             <app-field-error [control]="form.controls.title" [messages]="{ required: 'Le titre est obligatoire.' }" />
           </div>
-          <div class="sm:col-span-2">
+          <div data-tour="contest-teaser" class="sm:col-span-2">
             <label class="label" for="contest-teaser">Accroche</label>
             <textarea id="contest-teaser" class="input" formControlName="teaser" placeholder="Tentez de gagner l’un de nos lots."></textarea>
             <app-field-error [control]="form.controls.teaser" />
@@ -108,7 +108,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
           </div>
 
           @for (field of markdownFields; track field.name) {
-            <div class="min-w-0 sm:col-span-2">
+            <div [attr.data-tour]="'contest-' + field.name" class="min-w-0 sm:col-span-2">
               <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <label class="label !mb-0" [for]="'contest-' + field.name">{{ field.label }} (Markdown)</label>
                 <div class="flex gap-1" role="tablist" [attr.aria-label]="'Affichage : ' + field.label">
@@ -133,7 +133,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
           }
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-3">
+        <section data-tour="contest-calendar" class="card grid gap-4 p-5 sm:grid-cols-3">
           <h2 class="sm:col-span-3">Calendrier</h2>
           <div>
             <label class="label" for="contest-start">Début (heure de Paris)</label>
@@ -156,7 +156,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
           <p class="hint !mt-0 sm:col-span-3">Seules les commandes payées entre le début et la fin donnent des participations.</p>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="contest-scale" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Barème</h2>
           <div>
             <label class="label" for="contest-entry">Une participation par tranche de (€)</label>
@@ -170,7 +170,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
           </div>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="contest-organizer" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Organisation et résultats</h2>
           <div>
             <label class="label" for="contest-organizer">Organisateur</label>
@@ -183,7 +183,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
             <app-field-error [control]="form.controls.bailiffName" />
             <p class="hint">Dépositaire du règlement, il procède au tirage.</p>
           </div>
-          <label class="flex items-start gap-2.5 text-sm sm:col-span-2">
+          <label data-tour="contest-publish" class="flex items-start gap-2.5 text-sm sm:col-span-2">
             <input type="checkbox" class="checkbox" formControlName="publishWinners" />
             <span>Publier les numéros gagnants
               <span class="block text-xs text-ink-500">Affiche sur la page du concours le numéro gagnant saisi pour chaque lot (onglet Lots).</span>
@@ -199,7 +199,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
             <p class="alert-success mb-3" role="status">{{ notice() }}</p>
           }
           <div class="flex flex-wrap items-center gap-3">
-            <button type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer le concours' }}</button>
+            <button data-tour="contest-save" type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer le concours' }}</button>
             @if (form.dirty) {
               <span class="text-xs text-ink-500">Modifications non enregistrées</span>
             }

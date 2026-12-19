@@ -25,7 +25,7 @@ const CSR_ONLY_PATTERNS: readonly RegExp[] = [
 /** Pages publiques dont le HTML anonyme est mis en cache memoire (60 s). */
 const CACHEABLE_PATTERNS: readonly RegExp[] = [
   /^\/$/,
-  /^\/(notre-histoire|contact|livraison-retours|faq|mentions-legales|cgv|confidentialite)$/,
+  /^\/(notre-histoire|contact|livraison-retours|faq|mentions-legales|cgv|cgu|confidentialite)$/,
 ];
 
 /**
@@ -39,6 +39,8 @@ const SSR_UNCACHED_PATTERNS: readonly RegExp[] = [
   /^\/produit\/[a-z0-9-]+$/,
   /^\/recherche$/,
   /^\/jeu-concours(\/reglement)?$/,
+  // Pages libres du back-office : 404 posé par la page si le slug n'existe pas.
+  /^\/pages\/[a-z0-9-]+$/,
 ];
 
 /** Routes connues de l'application : tout le reste est servi en 404. */
@@ -98,6 +100,7 @@ const SITEMAP_PAGES: readonly { path: string; changefreq: string; priority: stri
   { path: '/livraison-retours', changefreq: 'monthly', priority: '0.4' },
   { path: '/faq', changefreq: 'monthly', priority: '0.4' },
   { path: '/cgv', changefreq: 'yearly', priority: '0.2' },
+  { path: '/cgu', changefreq: 'yearly', priority: '0.1' },
   { path: '/mentions-legales', changefreq: 'yearly', priority: '0.1' },
   { path: '/confidentialite', changefreq: 'yearly', priority: '0.1' },
 ];

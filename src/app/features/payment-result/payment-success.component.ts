@@ -6,6 +6,7 @@ import { OrderStatusResponse } from '../../core/models/esper.models';
 import { CartService } from '../../core/services/cart.service';
 import { OrderService } from '../../core/services/order.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
 import { formatEuros } from '../../core/utils/format';
 import { ContestEntriesNoteComponent } from '../contest/components/contest-entries.component';
 
@@ -53,7 +54,7 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
               </p>
               <p class="mx-auto mt-8 max-w-md bg-esper-50 px-5 py-4 text-sm leading-6 text-esper-800">
                 {{ slogan() }}<br />
-                {{ percent() }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
+                {{ site.text('cart.engagement.text') }}
               </p>
               <!-- Rappel du jeu concours : masqué si désactivé ou sans participation -->
               <app-contest-entries-note
@@ -120,6 +121,7 @@ export class PaymentSuccessComponent {
 
   readonly icLoader = Loader2;
   readonly formatEuros = formatEuros;
+  readonly site = inject(SiteContentService);
   readonly slogan = () => this.shopService.view().slogan;
   readonly percent = () => this.shopService.view().associationPercent;
 

@@ -56,9 +56,9 @@
                 <lucide-icon [img]="icClock" [size]="15" [strokeWidth]="1.5" aria-hidden="true" />
                 Articles réservés encore <span class="font-medium tabular-nums">{{ remainingLabel() }}</span>
               </p>
-              <p class="mt-5 bg-esper-50 px-4 py-3 text-xs leading-5 text-esper-800">
-                {{ shop().associationPercent }} % du chiffre d’affaires d’ESPER sont reversés à des associations.
-              </p>
+              @if (site.text('cart.engagement.text'); as engagement) {
+                <p class="mt-5 bg-esper-50 px-4 py-3 text-xs leading-5 text-esper-800">{{ engagement }}</p>
+              }
             } @else {
               <div class="h-28 animate-pulse bg-ink-100" aria-hidden="true"></div>
             }

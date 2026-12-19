@@ -30,6 +30,7 @@ import { PaymentSession } from '../../core/models/esper.models';
 import { CartService } from '../../core/services/cart.service';
 import { OrderService } from '../../core/services/order.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
 import { parseApiError } from '../../core/utils/api-error';
 import { formatEuros } from '../../core/utils/format';
 import { PaymentLogosComponent } from '../../shared/components/payment-logos.component';
@@ -73,6 +74,7 @@ export class PaymentComponent {
   readonly icLoader = Loader2;
   readonly formatEuros = formatEuros;
   readonly shop = this.shopService.view;
+  readonly site = inject(SiteContentService);
 
   readonly state = signal<State>('loading');
   readonly session = signal<PaymentSession | null>(null);

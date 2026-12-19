@@ -22,6 +22,8 @@ import { CartService, MAX_QUANTITY_PER_LINE } from '../../core/services/cart.ser
 import { CatalogService } from '../../core/services/catalog.service';
 import { SeoService } from '../../core/services/seo.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
+import { SiteLinkDirective } from '../../shared/components/site-link.directive';
 import { injectSsrStatusSetter } from '../../core/tokens/platform.tokens';
 import { formatEuros } from '../../core/utils/format';
 import { MarkdownComponent } from '../../shared/components/markdown.component';
@@ -53,7 +55,7 @@ function excerpt(text: string, max = 155): string {
 @Component({
   selector: 'app-product',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, VisualComponent, MarkdownComponent, NotFoundComponent],
+  imports: [RouterLink, LucideAngularModule, VisualComponent, MarkdownComponent, NotFoundComponent, SiteLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product.component.html',
   host: { '(document:keydown.escape)': 'closeGuide()' },
@@ -79,6 +81,8 @@ export class ProductComponent {
   readonly formatEuros = formatEuros;
 
   readonly shop = this.shopService.view;
+  /** Textes de réassurance réglés dans le back-office (« Apparence et textes »). */
+  readonly site = inject(SiteContentService);
   readonly shopLoaded = computed(() => this.shopService.shop() !== null);
 
   readonly state = signal<State>('loading');
@@ -160,6 +164,11 @@ export class ProductComponent {
   });
 
   readonly shippingText = computed(() => {
+    // Texte saisi dans le back-office ; vide : phrase calculée d'après les frais de port.
+    const custom = this.site.text('product.shipping.text');
+    if (custom) {
+      return custom;
+    }
     if (!this.shopLoaded()) {
       return 'Livraison en France métropolitaine.';
     }

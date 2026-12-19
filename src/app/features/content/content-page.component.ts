@@ -4,6 +4,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ContentPage } from '../../core/models/esper.models';
 import { ContentService } from '../../core/services/content.service';
 import { SeoConfig, SeoService } from '../../core/services/seo.service';
+import { ShopService } from '../../core/services/shop.service';
+import { injectSsrStatusSetter } from '../../core/tokens/platform.tokens';
 import { formatDateLong } from '../../core/utils/format';
 import { MarkdownComponent } from '../../shared/components/markdown.component';
 
@@ -13,9 +15,20 @@ export interface ContentRouteData {
   contentTitle: string;
 }
 
+/** Début du texte, sans la syntaxe Markdown, pour la balise de description. */
+function excerpt(markdown: string, max = 155): string {
+  const flat = markdown
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/[#>*_`|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return flat.length <= max ? flat : `${flat.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+}
+
 /**
  * Page de contenu générique (livraison et retours, FAQ, mentions légales, CGV,
- * confidentialité) rendue depuis `GET /public/pages/{slug}` (Markdown).
+ * CGU, confidentialité) et page libre du back-office (`/pages/:slug`), rendue
+ * depuis `GET /public/pages/{slug}` (Markdown). Page libre inconnue : 404.
  * Si l'API ne fournit pas la page : titre de la route et état vide.
  */
 @Component({
@@ -37,10 +50,14 @@ export interface ContentRouteData {
         <app-markdown class="mt-10 sm:mt-12" [source]="body" />
       } @else if (loaded()) {
         <div class="mt-10 max-w-prose sm:mt-12">
-          <p class="lead">Cette page est en cours de rédaction.</p>
-          <p class="mt-4 font-light text-ink-600">
-            Pour toute question d’ici là, notre équipe vous répond volontiers.
-          </p>
+          @if (free && !page()) {
+            <p class="lead">Cette page n’existe pas ou n’est plus en ligne.</p>
+          } @else {
+            <p class="lead">Cette page est en cours de rédaction.</p>
+            <p class="mt-4 font-light text-ink-600">
+              Pour toute question d’ici là, notre équipe vous répond volontiers.
+            </p>
+          }
           <a routerLink="/contact" class="btn-secondary mt-8">Nous contacter</a>
         </div>
       } @else {
@@ -54,16 +71,21 @@ export interface ContentRouteData {
   `,
 })
 export class ContentPageComponent {
-  private readonly data = inject(ActivatedRoute).snapshot.data as Partial<ContentRouteData>;
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly data = this.route.data as Partial<ContentRouteData>;
+  /** Page libre (`/pages/:slug`) : ni slug ni titre dans la route, tout vient de l'API. */
+  readonly free = !this.data.contentSlug;
 
-  readonly fallbackTitle = this.data.contentTitle ?? '';
+  readonly fallbackTitle = this.data.contentTitle ?? (this.free ? 'Page introuvable' : '');
   readonly page = signal<ContentPage | null>(null);
   readonly loaded = signal(false);
 
   constructor() {
     const seo = inject(SeoService);
+    const shop = inject(ShopService);
+    const setStatus = injectSsrStatusSetter();
     const routeSeo = (this.data as { seo?: SeoConfig }).seo;
-    const slug = this.data.contentSlug;
+    const slug = this.data.contentSlug ?? (this.route.paramMap.get('slug') ?? '').toLowerCase();
     if (!slug) {
       this.loaded.set(true);
       return;
@@ -73,6 +95,18 @@ export class ContentPageComponent {
       .subscribe((page) => {
         this.page.set(page);
         this.loaded.set(true);
+        if (this.free) {
+          if (!page) {
+            setStatus(404);
+          }
+          const title = page?.title || this.fallbackTitle;
+          seo.apply({
+            title: `${title} | ${shop.view().shopName}`,
+            description: excerpt(page?.body ?? '') || title,
+            noindex: !page?.body,
+          });
+          return;
+        }
         // Page pas encore rédigée : on ne propose pas un contenu vide à l'indexation.
         if (!page?.body && routeSeo) {
           seo.apply({ ...routeSeo, noindex: true });

@@ -18,12 +18,12 @@ import { FieldErrorComponent } from './field-error.component';
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Catégories</h1>
       @if (!editing()) {
-        <button type="button" class="btn-primary btn-sm" (click)="startCreate()">
+        <button data-tour="categories-new" type="button" class="btn-primary btn-sm" (click)="startCreate()">
           <lucide-icon [img]="icPlus" [size]="16" aria-hidden="true" /> Nouvelle catégorie
         </button>
       }
     </div>
-    <p class="mb-4 text-sm text-ink-500">
+    <p data-tour="categories-intro" class="mb-4 text-sm text-ink-500">
       Les catégories sont communes aux trois univers et apparaissent dans le menu dans l’ordre ci-dessous, dès qu’elles contiennent un produit actif.
     </p>
 
@@ -35,14 +35,14 @@ import { FieldErrorComponent } from './field-error.component';
     }
 
     @if (editing(); as mode) {
-      <form #formEl class="card mb-5 grid gap-4 p-5 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <form data-tour="categories-form" #formEl class="card mb-5 grid gap-4 p-5 sm:grid-cols-2" [formGroup]="form" (ngSubmit)="save()" novalidate>
         <h2 class="sm:col-span-2">{{ mode === 'new' ? 'Nouvelle catégorie' : 'Modifier « ' + mode.name + ' »' }}</h2>
-        <div>
+        <div data-tour="categories-name">
           <label class="label" for="cat-name">Nom</label>
           <input id="cat-name" class="input" formControlName="name" autocomplete="off" />
           <app-field-error [control]="form.controls.name" [messages]="{ required: 'Le nom est obligatoire.' }" />
         </div>
-        <div>
+        <div data-tour="categories-slug">
           <label class="label" for="cat-slug">Slug <span class="normal-case tracking-normal text-ink-400">(facultatif)</span></label>
           <input id="cat-slug" class="input font-mono" formControlName="slug" placeholder="généré à partir du nom" autocomplete="off" />
           <app-field-error [control]="form.controls.slug" [messages]="{ pattern: 'Minuscules, chiffres et tirets uniquement (ex. vestes-manteaux).' }" />
@@ -50,18 +50,18 @@ import { FieldErrorComponent } from './field-error.component';
             <p class="hint">Le modifier change l’adresse des pages de cette catégorie.</p>
           }
         </div>
-        <label class="flex items-start gap-2.5 text-sm sm:col-span-2">
+        <label data-tour="categories-active" class="flex items-start gap-2.5 text-sm sm:col-span-2">
           <input type="checkbox" class="checkbox" formControlName="active" />
           <span>Active <span class="block text-xs text-ink-500">une catégorie inactive disparaît du menu et de la boutique</span></span>
         </label>
-        <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <div data-tour="categories-save" class="flex flex-wrap gap-2 sm:col-span-2">
           <button type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer' }}</button>
-          <button type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="editing.set(null)">Annuler</button>
+          <button data-tour="categories-cancel" type="button" class="btn-ghost btn-sm" [disabled]="saving()" (click)="editing.set(null)">Annuler</button>
         </div>
       </form>
     }
 
-    <div class="card overflow-x-auto">
+    <div data-tour="categories-table" class="card overflow-x-auto">
       <table class="table-admin">
         <thead>
           <tr>
@@ -75,7 +75,7 @@ import { FieldErrorComponent } from './field-error.component';
         <tbody>
           @for (c of categories(); track c.id; let i = $index; let first = $first; let last = $last) {
             <tr>
-              <td class="whitespace-nowrap">
+              <td data-tour="categories-order" class="whitespace-nowrap">
                 <button type="button" class="icon-btn !h-9 !w-9 disabled:opacity-30" [disabled]="first || reordering()" (click)="move(i, -1)" [attr.aria-label]="'Monter ' + c.name" title="Monter">
                   <lucide-icon [img]="icUp" [size]="16" aria-hidden="true" />
                 </button>
@@ -90,7 +90,7 @@ import { FieldErrorComponent } from './field-error.component';
               </td>
               <td class="hidden text-right tabular-nums sm:table-cell">{{ c.productCount }}</td>
               <td class="hidden sm:table-cell"><span [class]="c.active ? 'badge-go' : 'badge-ink'">{{ c.active ? 'Active' : 'Inactive' }}</span></td>
-              <td class="whitespace-nowrap text-right">
+              <td data-tour="categories-row-actions" class="whitespace-nowrap text-right">
                 <button type="button" class="icon-btn !h-9 !w-9" (click)="startEdit(c)" [attr.aria-label]="'Modifier ' + c.name" title="Modifier">
                   <lucide-icon [img]="icEdit" [size]="16" aria-hidden="true" />
                 </button>

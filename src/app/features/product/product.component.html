@@ -184,12 +184,12 @@
             <!-- Disponibilité -->
             <p class="mt-5 min-h-[20px] text-sm" aria-live="polite">
               @if (soldOut()) {
-                <span class="text-ink-500">Cet article est actuellement épuisé.</span>
+                <span class="text-ink-500">{{ site.text('product.stock.out') }}</span>
               } @else if (variant()) {
                 @if (variant()?.lowStock) {
-                  <span class="text-flame-600">Plus que quelques pièces</span>
+                  <span class="text-flame-600">{{ site.text('product.stock.low') }}</span>
                 } @else {
-                  <span class="inline-flex items-center gap-2 text-esper"><span class="h-1.5 w-1.5 rounded-full bg-esper" aria-hidden="true"></span> En stock</span>
+                  <span class="inline-flex items-center gap-2 text-esper"><span class="h-1.5 w-1.5 rounded-full bg-esper" aria-hidden="true"></span> {{ site.text('product.stock.in') }}</span>
                 }
               }
             </p>
@@ -223,20 +223,28 @@
                 <dt class="eyebrow mb-1.5">Livraison</dt>
                 <dd class="font-light text-ink-700">{{ shippingText() }}</dd>
               </div>
-              <div class="py-4">
-                <dt class="eyebrow mb-1.5">Retours et échanges</dt>
-                <dd class="font-light text-ink-700">
-                  Les conditions de retour et d’échange sont détaillées sur la page
-                  <a routerLink="/livraison-retours">Livraison et retours</a>.
-                </dd>
-              </div>
-              <div class="py-4">
-                <dt class="eyebrow mb-1.5 !text-esper">Engagement</dt>
-                <dd class="font-light text-ink-700">
-                  {{ shop().associationPercent }} % du chiffre d’affaires reversés à des associations.
-                  <a routerLink="/notre-histoire">Notre histoire</a>
-                </dd>
-              </div>
+              @if (site.text('product.returns.text'); as returns) {
+                <div class="py-4">
+                  <dt class="eyebrow mb-1.5">Retours et échanges</dt>
+                  <dd class="font-light text-ink-700">
+                    {{ returns }}
+                    @if (site.text('product.returns.link.label'); as label) {
+                      <a [appLink]="site.link('product.returns.link.url')">{{ label }}</a>.
+                    }
+                  </dd>
+                </div>
+              }
+              @if (site.text('product.engagement.text'); as engagement) {
+                <div class="py-4">
+                  <dt class="eyebrow mb-1.5 !text-esper">Engagement</dt>
+                  <dd class="font-light text-ink-700">
+                    {{ engagement }}
+                    @if (site.text('product.engagement.link.label'); as label) {
+                      <a [appLink]="site.link('product.engagement.link.url')">{{ label }}</a>
+                    }
+                  </dd>
+                </div>
+              }
             </dl>
           </div>
         </div>
@@ -255,15 +263,12 @@
             </div>
             <div class="overflow-y-auto px-6 py-8">
               <p class="eyebrow">{{ p.name }}</p>
-              @if (p.sizeGuide) {
-                <app-markdown class="mt-5" [source]="p.sizeGuide" />
+              @if (p.sizeGuide || site.text('product.sizeguide.default'); as guide) {
+                <app-markdown class="mt-5" [source]="guide" />
               } @else {
-                <p class="mt-5 font-light leading-[1.75] text-ink-700">
-                  Le guide des tailles de cet article sera bientôt disponible.
-                </p>
-                <p class="mt-4 font-light leading-[1.75] text-ink-700">
-                  Vous hésitez entre deux tailles ? Écrivez-nous, nous vous conseillons volontiers.
-                </p>
+                @for (paragraph of site.paragraphs('product.sizeguide.empty'); track $index) {
+                  <p class="font-light leading-[1.75] text-ink-700" [class]="$first ? 'mt-5' : 'mt-4'">{{ paragraph }}</p>
+                }
                 <a routerLink="/contact" class="btn-secondary mt-8" (click)="closeGuide()">Nous contacter</a>
               }
             </div>

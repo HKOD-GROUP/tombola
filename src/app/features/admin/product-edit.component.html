@@ -12,11 +12,11 @@
   </div>
 } @else {
   <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
-    <h1 class="min-w-0 break-words">{{ title() }}</h1>
+    <h1 data-tour="product-title" class="min-w-0 break-words">{{ title() }}</h1>
     @if (product(); as p) {
       <div class="flex flex-wrap items-center gap-2">
         @if (p.active) {
-          <a [href]="'/produit/' + p.slug" target="_blank" rel="noopener" class="btn-ghost btn-sm">
+          <a data-tour="product-view-shop" [href]="'/produit/' + p.slug" target="_blank" rel="noopener" class="btn-ghost btn-sm">
             <lucide-icon [img]="icExternal" [size]="15" aria-hidden="true" /> Voir en boutique
           </a>
         } @else {
@@ -43,12 +43,12 @@
     <!-- Informations -->
     <section class="card grid gap-4 p-5 sm:grid-cols-2">
       <h2 class="sm:col-span-2">Informations</h2>
-      <div>
+      <div data-tour="product-name">
         <label class="label" for="name">Nom</label>
         <input id="name" class="input" formControlName="name" autocomplete="off" />
         <app-field-error [control]="form.controls.name" [messages]="{ required: 'Le nom est obligatoire.' }" />
       </div>
-      <div>
+      <div data-tour="product-slug">
         <label class="label" for="slug">Slug (adresse de la fiche)</label>
         <input id="slug" class="input font-mono" formControlName="slug" autocomplete="off" placeholder="généré à partir du nom" />
         <app-field-error [control]="form.controls.slug" [messages]="{ pattern: 'Minuscules, chiffres et tirets uniquement (ex. t-shirt-trefle).' }" />
@@ -57,7 +57,7 @@
           @if (!isNewProduct()) { — le modifier change l’adresse publique de la fiche. }
         </p>
       </div>
-      <div>
+      <div data-tour="product-universe">
         <label class="label" for="universe">Univers</label>
         <select id="universe" class="input" formControlName="universe">
           <option value="" disabled>Choisir…</option>
@@ -67,7 +67,7 @@
         </select>
         <app-field-error [control]="form.controls.universe" [messages]="{ required: 'Choisissez un univers.' }" />
       </div>
-      <div>
+      <div data-tour="product-category">
         <label class="label" for="categoryId">Catégorie</label>
         <select id="categoryId" class="input" formControlName="categoryId">
           <option value="" disabled>Choisir…</option>
@@ -77,12 +77,12 @@
         </select>
         <app-field-error [control]="form.controls.categoryId" [messages]="{ required: 'Choisissez une catégorie.' }" />
       </div>
-      <div class="sm:col-span-2">
+      <div data-tour="product-description" class="sm:col-span-2">
         <label class="label" for="description">Description</label>
         <textarea id="description" class="input !min-h-[140px]" formControlName="description"></textarea>
         <app-field-error [control]="form.controls.description" />
       </div>
-      <div class="sm:col-span-2">
+      <div data-tour="product-sizeguide" class="sm:col-span-2">
         <label class="label" for="sizeGuide">Guide des tailles <span class="normal-case tracking-normal text-ink-400">(facultatif)</span></label>
         <textarea id="sizeGuide" class="input" formControlName="sizeGuide" placeholder="Ex. : Taille normalement. Le mannequin mesure 1,82 m et porte un M."></textarea>
         <app-field-error [control]="form.controls.sizeGuide" />
@@ -92,12 +92,12 @@
     <!-- Prix et mise en vente -->
     <section class="card grid gap-4 p-5 sm:grid-cols-2">
       <h2 class="sm:col-span-2">Prix et mise en vente</h2>
-      <div>
+      <div data-tour="product-price">
         <label class="label" for="price">Prix (€ TTC)</label>
         <input id="price" class="input" inputmode="decimal" formControlName="price" placeholder="49,90" autocomplete="off" />
         <app-field-error [control]="form.controls.price" [messages]="{ required: 'Le prix est obligatoire.' }" />
       </div>
-      <div>
+      <div data-tour="product-compare">
         <label class="label" for="compareAtPrice">Prix barré (€) <span class="normal-case tracking-normal text-ink-400">(facultatif)</span></label>
         <input id="compareAtPrice" class="input" inputmode="decimal" formControlName="compareAtPrice" placeholder="69,90" autocomplete="off"
           [class.!border-danger-600]="form.hasError('compareAt') && form.controls.compareAtPrice.touched" />
@@ -110,15 +110,15 @@
       </div>
       <fieldset class="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:flex-wrap sm:gap-x-8">
         <legend class="sr-only">Mise en vente</legend>
-        <label class="flex items-start gap-2.5 text-sm">
+        <label data-tour="product-active" class="flex items-start gap-2.5 text-sm">
           <input type="checkbox" class="checkbox" formControlName="active" />
           <span>Actif <span class="block text-xs text-ink-500">visible et achetable en boutique</span></span>
         </label>
-        <label class="flex items-start gap-2.5 text-sm">
+        <label data-tour="product-featured" class="flex items-start gap-2.5 text-sm">
           <input type="checkbox" class="checkbox" formControlName="featured" />
           <span>Mis en avant <span class="block text-xs text-ink-500">sélection de la page d’accueil</span></span>
         </label>
-        <label class="flex items-start gap-2.5 text-sm">
+        <label data-tour="product-isnew" class="flex items-start gap-2.5 text-sm">
           <input type="checkbox" class="checkbox" formControlName="isNew" />
           <span>Nouveauté <span class="block text-xs text-ink-500">pastille « Nouveau » sur la carte</span></span>
         </label>
@@ -126,10 +126,10 @@
     </section>
 
     <!-- Images -->
-    <section class="card p-5">
+    <section data-tour="product-images" class="card p-5">
       <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
         <h2>Images <span class="text-sm font-normal text-ink-500">({{ images().length }}/{{ maxImages }})</span></h2>
-        <div>
+        <div data-tour="product-images-add">
           <input #files id="product-images" type="file" multiple class="peer sr-only" [accept]="imageAccept" (change)="pickImages(files)" />
           @if (images().length < maxImages) {
             <label for="product-images" class="btn-secondary btn-sm cursor-pointer peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-esper" [class.pointer-events-none]="uploading()" [class.opacity-45]="uploading()">
@@ -148,7 +148,7 @@
       @if (images().length) {
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
           @for (url of images(); track $index; let i = $index; let first = $first; let last = $last) {
-            <li class="border border-line bg-white">
+            <li data-tour="product-image-tile" class="border border-line bg-white">
               <div class="relative aspect-[3/4] bg-mist">
                 <img [src]="url" [alt]="'Image ' + (i + 1)" class="absolute inset-0 h-full w-full object-cover" loading="lazy" />
                 @if (first) {
@@ -182,19 +182,19 @@
     <section class="card p-5">
       <div class="mb-1 flex flex-wrap items-center justify-between gap-3">
         <h2>Variantes <span class="text-sm font-normal text-ink-500">({{ variants.length }})</span></h2>
-        <button type="button" class="btn-secondary btn-sm" (click)="addVariant()">
+        <button data-tour="product-variant-add" type="button" class="btn-secondary btn-sm" (click)="addVariant()">
           <lucide-icon [img]="icPlus" [size]="15" aria-hidden="true" /> Ajouter une variante
         </button>
       </div>
-      <p class="mb-4 text-xs text-ink-500">
+      <p data-tour="product-variants-intro" class="mb-4 text-xs text-ink-500">
         Une variante = une taille dans une couleur, avec son propre stock. Le SKU est généré automatiquement s’il est laissé vide.
       </p>
 
       <!-- Grille rapide -->
-      <details class="mb-5 border border-line bg-ink-50" [open]="!variants.length">
+      <details data-tour="product-grid" class="mb-5 border border-line bg-ink-50" [open]="!variants.length">
         <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Ajout rapide : grille tailles × couleurs</summary>
         <div class="space-y-4 border-t border-line p-4" [formGroup]="grid" (keydown.enter)="$event.preventDefault(); generateGrid()">
-          <div>
+          <div data-tour="product-grid-sizes">
             <label class="label" for="grid-sizes">Tailles (séparées par des virgules)</label>
             <input id="grid-sizes" class="input" formControlName="sizes" placeholder="S, M, L, XL" autocomplete="off" />
             <div class="mt-2 flex flex-wrap gap-1.5">
@@ -206,7 +206,7 @@
               }
             </div>
           </div>
-          <div>
+          <div data-tour="product-grid-colors">
             <p class="label">Couleurs</p>
             <div class="space-y-2" formArrayName="colors">
               @for (color of gridColors.controls; track color; let i = $index) {
@@ -222,7 +222,7 @@
             </div>
             <button type="button" class="mt-2 text-xs underline" (click)="addGridColor()">+ Ajouter une couleur</button>
           </div>
-          <div class="flex flex-wrap items-end gap-3">
+          <div data-tour="product-grid-generate" class="flex flex-wrap items-end gap-3">
             <div>
               <label class="label" for="grid-stock">Stock initial par variante</label>
               <input id="grid-stock" type="number" min="0" step="1" class="input !w-32" formControlName="stock" />
@@ -248,8 +248,8 @@
             <span>SKU</span><span>Taille</span><span>Couleur</span><span>Teinte</span><span>Stock</span><span>Active</span><span></span>
           </div>
           @for (variant of variants.controls; track variant; let i = $index) {
-            <div [formGroupName]="i" class="grid grid-cols-2 gap-2 border-b border-line py-3 md:grid-cols-[1.2fr_0.7fr_1fr_150px_90px_70px_40px] md:items-start md:py-2">
-              <div class="col-span-2 md:col-span-1">
+            <div data-tour="product-variant-row" [formGroupName]="i" class="grid grid-cols-2 gap-2 border-b border-line py-3 md:grid-cols-[1.2fr_0.7fr_1fr_150px_90px_70px_40px] md:items-start md:py-2">
+              <div data-tour="product-variant-sku" class="col-span-2 md:col-span-1">
                 <label class="label md:sr-only" [for]="'v-sku-' + i">SKU</label>
                 <input [id]="'v-sku-' + i" class="input font-mono" formControlName="sku" placeholder="automatique" autocomplete="off"
                   [readOnly]="isPersisted(variant)" [class.!bg-ink-100]="isPersisted(variant)" [attr.title]="isPersisted(variant) ? 'Le SKU d’une variante enregistrée ne se modifie pas' : null" />
@@ -273,7 +273,7 @@
                 </div>
                 <app-field-error [control]="variant.controls.colorHex" [messages]="{ pattern: 'Format #RRGGBB.', required: 'Format #RRGGBB.' }" />
               </div>
-              <div>
+              <div data-tour="product-variant-stock">
                 <label class="label md:sr-only" [for]="'v-stock-' + i">Stock</label>
                 <input [id]="'v-stock-' + i" type="number" min="0" step="1" inputmode="numeric" class="input" formControlName="stock" />
                 <app-field-error [control]="variant.controls.stock" [messages]="{ required: 'Stock requis.', min: 'Stock positif.' }" />
@@ -282,11 +282,11 @@
                 }
               </div>
               <div class="col-span-2 flex items-center justify-between md:contents">
-                <label class="flex items-center gap-2 text-sm md:h-10">
+                <label data-tour="product-variant-active" class="flex items-center gap-2 text-sm md:h-10">
                   <input type="checkbox" class="checkbox !mt-0" formControlName="active" />
                   <span class="md:sr-only">Active</span>
                 </label>
-                <button type="button" class="icon-btn !h-10 !w-10 hover:!text-danger-600" (click)="askRemoveVariant(i)" [attr.aria-label]="'Supprimer la variante ' + (i + 1)" title="Supprimer">
+                <button data-tour="product-variant-delete" type="button" class="icon-btn !h-10 !w-10 hover:!text-danger-600" (click)="askRemoveVariant(i)" [attr.aria-label]="'Supprimer la variante ' + (i + 1)" title="Supprimer">
                   <lucide-icon [img]="icTrash" [size]="16" aria-hidden="true" />
                 </button>
               </div>
@@ -307,29 +307,29 @@
     @if (!isNewProduct()) {
       <!-- Sur mobile, la suppression sort de la barre fixe pour lui laisser une seule ligne. -->
       <div class="sm:hidden">
-        <button type="button" class="btn-ghost btn-sm !px-0 !text-danger-600" (click)="confirmDelete.set(true)">
+        <button data-tour="product-delete" type="button" class="btn-ghost btn-sm !px-0 !text-danger-600" (click)="confirmDelete.set(true)">
           <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" /> Supprimer le produit
         </button>
       </div>
     }
 
     <!-- Barre d'enregistrement -->
-    <div class="sticky bottom-0 z-10 -mx-4 border-t border-line bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:border">
+    <div data-tour="product-save-bar" class="sticky bottom-0 z-10 -mx-4 border-t border-line bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:mx-0 lg:border">
       @if (error()) {
         <p class="alert-error mb-3" role="alert">{{ error() }}</p>
       }
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
-          <button type="submit" class="btn-primary btn-sm" [disabled]="saving() || uploading() || !categories().length">
+          <button data-tour="product-save" type="submit" class="btn-primary btn-sm" [disabled]="saving() || uploading() || !categories().length">
             @if (saving()) {
               <lucide-icon [img]="icLoader" [size]="15" class="spin" aria-hidden="true" />
             }
             {{ saving() ? 'Enregistrement…' : isNewProduct() ? 'Créer le produit' : 'Enregistrer' }}
           </button>
-          <a routerLink="/admin/produits" class="btn-ghost btn-sm">Annuler</a>
+          <a data-tour="product-cancel" routerLink="/admin/produits" class="btn-ghost btn-sm">Annuler</a>
         </div>
         @if (!isNewProduct()) {
-          <button type="button" class="btn-ghost btn-sm hidden !text-danger-600 sm:inline-flex" (click)="confirmDelete.set(true)">
+          <button data-tour="product-delete" type="button" class="btn-ghost btn-sm hidden !text-danger-600 sm:inline-flex" (click)="confirmDelete.set(true)">
             <lucide-icon [img]="icTrash" [size]="15" aria-hidden="true" /> Supprimer le produit
           </button>
         }

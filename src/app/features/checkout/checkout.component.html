@@ -89,7 +89,7 @@
               @if (show('postalCode') || serverError('postalCode')) {
                 <p id="postalCode-err" class="field-error">
                   @if (form.controls.postalCode.hasError('postalCodeArea')) {
-                    Livraison en France métropolitaine uniquement.
+                    {{ site.text('checkout.shipping.note') }}
                   } @else {
                     {{ serverError('postalCode') ?? 'Indiquez un code postal à 5 chiffres.' }}
                   }
@@ -145,9 +145,9 @@
               <lucide-icon [img]="icLock" [size]="16" [strokeWidth]="1.5" aria-hidden="true" /> Continuer vers le paiement
             }
           </button>
-          <p class="mt-4 text-xs font-light text-ink-500">
-            Vos articles sont réservés dès cette étape, le temps de régler votre commande. Paiement sécurisé à l’étape suivante.
-          </p>
+          @if (site.text('checkout.reservation.note'); as note) {
+            <p class="mt-4 text-xs font-light text-ink-500">{{ note }}</p>
+          }
         </div>
       </form>
 

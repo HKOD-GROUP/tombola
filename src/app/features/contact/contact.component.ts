@@ -4,6 +4,7 @@ import { Check, Loader2, LucideAngularModule } from 'lucide-angular';
 
 import { ContactService } from '../../core/services/contact.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
 import { parseApiError } from '../../core/utils/api-error';
 import { EMAIL_PATTERN } from '../../core/utils/validators';
 
@@ -34,18 +35,13 @@ export class ContactComponent {
   readonly icCheck = Check;
   readonly icLoader = Loader2;
 
-  readonly socials = computed(() => {
-    const shop = this.shop();
-    return [
-      { label: 'Instagram', url: shop.instagramUrl },
-      { label: 'TikTok', url: shop.tiktokUrl },
-      { label: 'Facebook', url: shop.facebookUrl },
-    ].filter((s): s is { label: string; url: string } => !!s.url && /^https?:\/\//i.test(s.url));
-  });
+  /** Textes de la page et horaires réglés dans le back-office (« Apparence et textes »). */
+  readonly site = inject(SiteContentService);
+  readonly socials = this.site.socials;
 
   readonly hasDetails = computed(() => {
     const shop = this.shop();
-    return !!(shop.contactEmail || shop.contactPhone || shop.contactAddress);
+    return !!(shop.contactEmail || shop.contactPhone || shop.contactAddress || this.site.text('contact.hours'));
   });
 
   constructor() {

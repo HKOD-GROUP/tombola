@@ -16,7 +16,7 @@ import { DailyChartComponent } from './daily-chart.component';
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Tableau de bord</h1>
-      <button type="button" class="btn-secondary btn-sm" [disabled]="loading()" (click)="load()">
+      <button data-tour="dash-refresh" type="button" class="btn-secondary btn-sm" [disabled]="loading()" (click)="load()">
         <lucide-icon [img]="icRefresh" [size]="15" [class.spin]="loading()" aria-hidden="true" /> Actualiser
       </button>
     </div>
@@ -29,7 +29,7 @@ import { DailyChartComponent } from './daily-chart.component';
     }
 
     @if (stats(); as s) {
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-tour="dash-kpis" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div class="card p-4">
           <p class="text-xs text-ink-500">Chiffre d’affaires</p>
           <p class="text-2xl font-medium tabular-nums">{{ euros(s.revenueCents) }}</p>
@@ -45,7 +45,7 @@ import { DailyChartComponent } from './daily-chart.component';
           <p class="text-2xl font-medium tabular-nums">{{ euros(s.averageBasketCents) }}</p>
           <p class="text-xs text-ink-500">remises accordées {{ euros(s.discountCents) }}</p>
         </div>
-        <div class="card p-4">
+        <div data-tour="dash-kpi-association" class="card p-4">
           <p class="text-xs text-ink-500">Reversé aux associations</p>
           <p class="text-2xl font-medium tabular-nums text-esper">{{ euros(s.associationCents) }}</p>
           <p class="text-xs text-ink-500">{{ s.associationPercent }} % de {{ euros(s.merchandiseCents) }} hors livraison</p>
@@ -53,7 +53,7 @@ import { DailyChartComponent } from './daily-chart.component';
       </div>
 
       @if (s.toShip > 0 || s.unhandledMessages > 0) {
-        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <div data-tour="dash-alerts" class="mt-3 grid gap-3 sm:grid-cols-2">
           @if (s.toShip > 0) {
             <a routerLink="/admin/commandes" [queryParams]="{ expedition: 'TO_SHIP' }" class="alert-info block no-underline hover:border-ink-400">
               <strong class="font-medium">{{ s.toShip }}</strong> commande{{ s.toShip > 1 ? 's' : '' }} à expédier →
@@ -68,10 +68,10 @@ import { DailyChartComponent } from './daily-chart.component';
       }
 
       <div class="mt-5 grid gap-5 xl:grid-cols-[1fr_360px]">
-        <section class="card p-5">
+        <section data-tour="dash-chart" class="card p-5">
           <app-daily-chart [days]="s.daily" />
         </section>
-        <section class="card p-5">
+        <section data-tour="dash-lowstock" class="card p-5">
           <div class="mb-3 flex items-center justify-between gap-3">
             <h2>Stocks bas</h2>
             <a routerLink="/admin/stock" [queryParams]="{ bas: 1 }" class="text-xs">Gérer le stock</a>

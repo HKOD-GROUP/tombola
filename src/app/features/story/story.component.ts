@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
 import { ContentPage } from '../../core/models/esper.models';
 import { ContentService } from '../../core/services/content.service';
 import { ShopService } from '../../core/services/shop.service';
+import { SiteContentService } from '../../core/services/site-content.service';
+import { SiteLinkDirective } from '../../shared/components/site-link.directive';
 import { BrandMarkComponent } from '../../shared/components/brand-mark.component';
 import { MarkdownComponent } from '../../shared/components/markdown.component';
 import { VisualComponent } from '../../shared/components/visual.component';
@@ -25,24 +26,29 @@ Nous imaginons une mode premium, moderne et intemporelle, où chaque détail a s
 @Component({
   selector: 'app-story',
   standalone: true,
-  imports: [RouterLink, VisualComponent, BrandMarkComponent, MarkdownComponent],
+  imports: [VisualComponent, BrandMarkComponent, MarkdownComponent, SiteLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './story.component.html',
 })
 export class StoryComponent {
   private readonly shopService = inject(ShopService);
   readonly shop = this.shopService.view;
+  /** Textes et visuels réglés dans le back-office (« Apparence et textes »). */
+  readonly site = inject(SiteContentService);
 
   readonly page = signal<ContentPage | null>(null);
   readonly fallbackTitle = STORY_FALLBACK_TITLE;
   readonly fallbackBody = STORY_FALLBACK_BODY;
 
-  readonly leaves = [
-    { name: 'Chance', meaning: 'Reconnaître les opportunités que la vie nous offre.' },
-    { name: 'Solidarité', meaning: 'Soutenir ceux qui en ont besoin.' },
-    { name: 'Espoir', meaning: 'Croire en un avenir meilleur.' },
-    { name: 'Partage', meaning: 'Faire bénéficier les autres de notre réussite.' },
-  ];
+  /** Les quatre valeurs, réglées dans le back-office ; une valeur sans nom n'est pas affichée. */
+  readonly leaves = computed(() =>
+    ([1, 2, 3, 4] as const)
+      .map((i) => ({ name: this.site.text(`story.values.${i}.name`), meaning: this.site.text(`story.values.${i}.text`) }))
+      .filter((leaf) => !!leaf.name),
+  );
+
+  /** Grand visuel : celui de la page, sinon le visuel de campagne de l'accueil. */
+  readonly image = computed(() => this.site.raw('story.image') || this.shop().heroImageUrl);
 
   constructor() {
     this.shopService.load().subscribe();
@@ -62,9 +68,4 @@ export class StoryComponent {
     return body && body.trim() ? body : this.fallbackBody;
   }
 
-  /** Slogan sans point final, pour la phrase « Parce que … ». */
-  sloganTail(): string {
-    const slogan = this.shop().slogan.trim().replace(/\.$/, '');
-    return slogan.charAt(0).toLowerCase() + slogan.slice(1);
-  }
 }

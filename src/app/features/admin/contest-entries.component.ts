@@ -22,7 +22,7 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
   imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent, ConfirmDialogComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="card mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_190px]">
+    <div data-tour="entries-filters" class="card mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_190px]">
       <div class="relative">
         <label class="sr-only" for="entry-q">Rechercher une participation</label>
         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400"><lucide-icon [img]="icSearch" [size]="16" aria-hidden="true" /></span>
@@ -48,7 +48,7 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
       </div>
     }
 
-    <div class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
+    <div data-tour="entries-table" class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
       <table class="table-admin">
         <thead>
           <tr>
@@ -88,7 +88,7 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
               </td>
               <td class="whitespace-nowrap text-right">
                 @if (e.status === 'ACTIVE') {
-                  <button type="button" class="btn-ghost btn-sm hover:!text-danger-600" (click)="askCancel(e)">Annuler<span class="sr-only"> la participation {{ e.ticketNumber }}</span></button>
+                  <button data-tour="entries-cancel" type="button" class="btn-ghost btn-sm hover:!text-danger-600" (click)="askCancel(e)">Annuler<span class="sr-only"> la participation {{ e.ticketNumber }}</span></button>
                 }
               </td>
             </tr>

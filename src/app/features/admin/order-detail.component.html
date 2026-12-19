@@ -1,4 +1,4 @@
-<a routerLink="/admin/commandes" class="mb-4 inline-flex items-center gap-1.5 text-sm no-underline">
+<a data-tour="order-back" routerLink="/admin/commandes" class="mb-4 inline-flex items-center gap-1.5 text-sm no-underline">
   <lucide-icon [img]="icBack" [size]="15" aria-hidden="true" /> Commandes
 </a>
 
@@ -10,7 +10,7 @@
 }
 
 @if (order(); as o) {
-  <div class="mb-5 flex flex-wrap items-center gap-3">
+  <div data-tour="order-header" class="mb-5 flex flex-wrap items-center gap-3">
     <h1 class="font-mono">{{ o.reference }}</h1>
     <span [class]="statusBadges[o.status]">{{ statusLabels[o.status] }}</span>
     @if (o.status === 'PAID' && o.shippingStatus) {
@@ -27,7 +27,7 @@
 
   <div class="grid gap-5 xl:grid-cols-[1fr_360px]">
     <div class="min-w-0 space-y-5">
-      <section class="card p-5">
+      <section data-tour="order-lines" class="card p-5">
         <h2 class="mb-3">Articles</h2>
         <ul class="divide-y divide-line border-y border-line">
           @for (l of o.lines; track $index) {
@@ -57,7 +57,7 @@
             <li class="py-6 text-center text-sm text-ink-500">Aucun article.</li>
           }
         </ul>
-        <dl class="ml-auto mt-4 max-w-xs space-y-1 text-sm">
+        <dl data-tour="order-totals" class="ml-auto mt-4 max-w-xs space-y-1 text-sm">
           <div class="flex justify-between gap-4"><dt class="text-ink-500">Sous-total</dt><dd class="tabular-nums">{{ euros(o.subtotalCents) }}</dd></div>
           @if (o.discountCents > 0 || o.promoCode) {
             <div class="flex justify-between gap-4">
@@ -73,7 +73,7 @@
         </dl>
       </section>
 
-      <section class="card p-5">
+      <section data-tour="order-history" class="card p-5">
         <h2 class="mb-3">Historique</h2>
         <ul class="space-y-2 text-sm">
           <li class="flex gap-3"><span class="w-32 shrink-0 text-ink-500">{{ date(o.createdAt) }}</span> Commande créée</li>
@@ -97,7 +97,7 @@
     </div>
 
     <div class="min-w-0 space-y-5">
-      <section class="card p-5 text-sm">
+      <section data-tour="order-customer" class="card p-5 text-sm">
         <h2 class="mb-3">Client</h2>
         <p class="font-medium">{{ o.customer.firstName }} {{ o.customer.lastName }}</p>
         <p class="mt-1 break-all"><a [href]="'mailto:' + o.customer.email">{{ o.customer.email }}</a></p>
@@ -115,7 +115,7 @@
       </section>
 
       @if (o.status === 'PAID') {
-        <form class="card p-5" [formGroup]="shipForm" (ngSubmit)="askShip()" novalidate>
+        <form data-tour="order-ship" class="card p-5" [formGroup]="shipForm" (ngSubmit)="askShip()" novalidate>
           <h2 class="mb-3 flex items-center gap-2">
             <lucide-icon [img]="icTruck" [size]="17" aria-hidden="true" /> Expédition
           </h2>
@@ -136,13 +136,13 @@
               <app-field-error [control]="shipForm.controls.trackingNumber" />
             </div>
           </div>
-          <button type="submit" class="btn-primary btn-sm mt-4" [disabled]="shipping() || refundPending()">
+          <button data-tour="order-ship-submit" type="submit" class="btn-primary btn-sm mt-4" [disabled]="shipping() || refundPending()">
             {{ o.shippingStatus === 'SHIPPED' ? 'Mettre à jour le suivi' : 'Marquer comme expédiée' }}
           </button>
           <p class="hint">Les deux champs sont facultatifs (remise en main propre). Le client reçoit un e-mail « commande expédiée » à chaque enregistrement.</p>
         </form>
 
-        <section class="card !border-danger-200 p-5">
+        <section data-tour="order-refund" class="card !border-danger-200 p-5">
           <h2 class="mb-2">Remboursement</h2>
           @if (refundPending()) {
             <p class="text-sm text-ink-600">Remboursement en cours de confirmation…</p>

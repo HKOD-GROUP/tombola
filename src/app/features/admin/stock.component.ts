@@ -17,21 +17,21 @@ import { adminError } from './admin-ui';
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
       <h1>Stock</h1>
-      <button type="button" class="btn-secondary btn-sm" [disabled]="loading()" (click)="load()">
+      <button data-tour="stock-refresh" type="button" class="btn-secondary btn-sm" [disabled]="loading()" (click)="load()">
         <lucide-icon [img]="icRefresh" [size]="15" [class.spin]="loading()" aria-hidden="true" /> Actualiser
       </button>
     </div>
-    <p class="mb-4 text-sm text-ink-500">
+    <p data-tour="stock-legend" class="mb-4 text-sm text-ink-500">
       « Disponible » = quantité vendable. « Réservé » = articles bloqués par des commandes en cours de paiement ; ils reviennent en stock si le paiement n’aboutit pas.
     </p>
 
     <div class="card mb-4 flex flex-wrap items-center gap-x-6 gap-y-3 p-4">
-      <div class="relative min-w-[200px] flex-1">
+      <div data-tour="stock-search" class="relative min-w-[200px] flex-1">
         <label class="sr-only" for="stock-q">Filtrer</label>
         <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-ink-400"><lucide-icon [img]="icSearch" [size]="16" aria-hidden="true" /></span>
         <input id="stock-q" type="search" class="input !pl-9" placeholder="Produit, taille, couleur ou SKU" [ngModel]="q()" (ngModelChange)="q.set($event)" />
       </div>
-      <label class="flex items-center gap-2.5 text-sm">
+      <label data-tour="stock-low" class="flex items-center gap-2.5 text-sm">
         <input type="checkbox" class="checkbox !mt-0" [ngModel]="lowOnly()" (ngModelChange)="lowOnly.set($event); load()" />
         Stock bas uniquement
       </label>
@@ -44,7 +44,7 @@ import { adminError } from './admin-ui';
       <p class="alert-error mb-4" role="alert">{{ error() }}</p>
     }
 
-    <div class="card overflow-x-auto" [class.opacity-60]="loading() && items().length">
+    <div data-tour="stock-table" class="card overflow-x-auto" [class.opacity-60]="loading() && items().length">
       <table class="table-admin">
         <thead>
           <tr>
@@ -57,7 +57,7 @@ import { adminError } from './admin-ui';
         <tbody>
           @for (s of visible(); track s.sku) {
             <tr>
-              <td>
+              <td data-tour="stock-row">
                 <a [routerLink]="['/admin/produits', s.productId]" class="font-medium no-underline hover:underline">{{ s.productName }}</a>
                 <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-600">
                   <span class="inline-block h-3 w-3 shrink-0 border border-ink-300" [style.background]="s.colorHex" aria-hidden="true"></span>
@@ -70,7 +70,7 @@ import { adminError } from './admin-ui';
               <td class="hidden font-mono text-xs text-ink-500 md:table-cell">{{ s.sku }}</td>
               <td class="hidden text-right tabular-nums sm:table-cell">{{ s.reserved }}</td>
               <td>
-                <form class="flex items-center gap-2" (ngSubmit)="save(s)">
+                <form data-tour="stock-input" class="flex items-center gap-2" (ngSubmit)="save(s)">
                   <label class="sr-only" [for]="'stock-' + s.sku">Stock disponible — {{ s.productName }}, {{ s.size }}, {{ s.colorName }}</label>
                   <input [id]="'stock-' + s.sku" [name]="'stock-' + s.sku" type="number" min="0" step="1" inputmode="numeric" class="input !w-24"
                     [class.!border-flame-500]="changed(s)" [class.!border-danger-600]="changed(s) && !valid(s)"
@@ -102,7 +102,7 @@ import { adminError } from './admin-ui';
       </table>
     </div>
     @if (items().length) {
-      <p class="hint">{{ visible().length }} variante{{ visible().length > 1 ? 's' : '' }} affichée{{ visible().length > 1 ? 's' : '' }} sur {{ items().length }}. Entrée ou « OK » enregistre la ligne.</p>
+      <p data-tour="stock-count" class="hint">{{ visible().length }} variante{{ visible().length > 1 ? 's' : '' }} affichée{{ visible().length > 1 ? 's' : '' }} sur {{ items().length }}. Entrée ou « OK » enregistre la ligne.</p>
     }
   `,
 })

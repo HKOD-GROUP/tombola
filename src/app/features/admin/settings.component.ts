@@ -31,14 +31,14 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
       <p class="sr-only" role="status">Chargement des réglages…</p>
     } @else {
       <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5" novalidate>
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="settings-shop" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Boutique</h2>
           <div>
             <label class="label" for="shopName">Nom de la boutique</label>
             <input id="shopName" class="input" formControlName="shopName" autocomplete="off" />
             <app-field-error [control]="form.controls.shopName" [messages]="{ required: 'Le nom de la boutique est obligatoire.' }" />
           </div>
-          <div>
+          <div data-tour="settings-association">
             <label class="label" for="associationPercent">Part reversée aux associations (%)</label>
             <input id="associationPercent" type="number" min="0" max="100" step="1" inputmode="numeric" class="input" formControlName="associationPercent" />
             <app-field-error [control]="form.controls.associationPercent" [messages]="{ required: 'Indiquez un pourcentage entre 0 et 100.' }" />
@@ -51,7 +51,7 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
           </div>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="settings-home" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Page d’accueil</h2>
           <div class="sm:col-span-2">
             <label class="label" for="heroTitle">Titre principal</label>
@@ -63,13 +63,13 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
             <textarea id="heroSubtitle" class="input" formControlName="heroSubtitle"></textarea>
             <app-field-error [control]="form.controls.heroSubtitle" />
           </div>
-          <div class="sm:col-span-2">
+          <div data-tour="settings-hero-image" class="sm:col-span-2">
             <app-image-field label="Visuel principal" hint="Grand visuel d’accueil, format paysage sur ordinateur. JPEG, PNG ou WebP, 5 Mo maximum."
               [url]="form.controls.heroImageUrl.value" (urlChange)="setImage(form.controls.heroImageUrl, $event)" />
           </div>
         </section>
 
-        <section class="card grid gap-5 p-5 sm:grid-cols-3">
+        <section data-tour="settings-universes" class="card grid gap-5 p-5 sm:grid-cols-3">
           <div class="sm:col-span-3">
             <h2>Visuels des univers</h2>
             <p class="mt-1 text-xs text-ink-500">Affichés sur l’accueil et en tête des pages Homme, Femme et Enfant. Sans visuel, la boutique montre un bloc neutre.</p>
@@ -79,15 +79,15 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
           <app-image-field label="Enfant" [url]="form.controls.kidsImageUrl.value" (urlChange)="setImage(form.controls.kidsImageUrl, $event)" />
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="settings-shipping" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Livraison</h2>
-          <div>
+          <div data-tour="settings-fee">
             <label class="label" for="shippingFee">Frais de livraison (€ par commande)</label>
             <input id="shippingFee" class="input" inputmode="decimal" formControlName="shippingFee" placeholder="4,90" autocomplete="off" />
             <app-field-error [control]="form.controls.shippingFee" [messages]="{ required: 'Indiquez les frais de livraison (0 pour une livraison gratuite).' }" />
             <p class="hint">Forfait unique, France métropolitaine.</p>
           </div>
-          <div>
+          <div data-tour="settings-free">
             <label class="label" for="freeShippingThreshold">Livraison offerte à partir de (€)</label>
             <input id="freeShippingThreshold" class="input" inputmode="decimal" formControlName="freeShippingThreshold" placeholder="aucun seuil" autocomplete="off" />
             <app-field-error [control]="form.controls.freeShippingThreshold" />
@@ -95,7 +95,7 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
           </div>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="settings-contact" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Contact</h2>
           <div>
             <label class="label" for="contactEmail">E-mail</label>
@@ -114,7 +114,7 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
           </div>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-3">
+        <section data-tour="settings-social" class="card grid gap-4 p-5 sm:grid-cols-3">
           <h2 class="sm:col-span-3">Réseaux sociaux</h2>
           <div>
             <label class="label" for="instagramUrl">Instagram</label>
@@ -134,9 +134,9 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
           <p class="hint !mt-0 sm:col-span-3">Un champ vide masque l’icône correspondante sur la boutique.</p>
         </section>
 
-        <section class="card grid gap-4 p-5 sm:grid-cols-2">
+        <section data-tour="settings-stock" class="card grid gap-4 p-5 sm:grid-cols-2">
           <h2 class="sm:col-span-2">Stock</h2>
-          <div>
+          <div data-tour="settings-low">
             <label class="label" for="lowStockThreshold">Seuil de stock bas</label>
             <input id="lowStockThreshold" type="number" min="0" step="1" inputmode="numeric" class="input" formControlName="lowStockThreshold" />
             <app-field-error [control]="form.controls.lowStockThreshold" [messages]="{ required: 'Indiquez un seuil (0 pour ne signaler que les ruptures).' }" />
@@ -152,7 +152,7 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
             <p class="alert-success mb-3" role="status">{{ notice() }}</p>
           }
           <div class="flex flex-wrap items-center gap-3">
-            <button type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer les réglages' }}</button>
+            <button data-tour="settings-save" type="submit" class="btn-primary btn-sm" [disabled]="saving()">{{ saving() ? 'Enregistrement…' : 'Enregistrer les réglages' }}</button>
             @if (form.dirty) {
               <span class="text-xs text-ink-500">Modifications non enregistrées</span>
             }

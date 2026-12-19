@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 env:
-  DOCKER_IMAGE: ghcr.io/hermann93360/esper
+  DOCKER_IMAGE: ghcr.io/hkod-group/esper
   RELEASE_NAME: esper
   CHART_DIR: .helm-chart/angular-app
 

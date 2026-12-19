@@ -11,6 +11,7 @@ import { formatDateTimeShort } from '../../core/utils/format';
 import { adminError } from './admin-ui';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { PagerComponent } from './pager.component';
+import { TableSkeletonComponent } from './table-skeleton.component';
 
 const STATUS_LABELS: Record<AdminContestEntryStatus, string> = { ACTIVE: 'Active', CANCELLED: 'Annulée' };
 const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-go', CANCELLED: 'badge-ink' };
@@ -19,7 +20,7 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
 @Component({
   selector: 'app-admin-contest-entries',
   standalone: true,
-  imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent, ConfirmDialogComponent],
+  imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent, ConfirmDialogComponent, TableSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div data-tour="entries-filters" class="card mb-4 grid gap-3 p-4 sm:grid-cols-[1fr_190px]">
@@ -48,7 +49,10 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
       </div>
     }
 
-    <div data-tour="entries-table" class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
+    <div data-tour="entries-table" class="card overflow-x-auto" [class.opacity-60]="loading() && !!result()?.items?.length" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="sr-only" role="status">Chargement…</p>
+      }
       <table class="table-admin">
         <thead>
           <tr>
@@ -60,6 +64,9 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
             <th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
+        @if (loading() && !result()?.items?.length) {
+          <tbody adminTableSkeleton [cols]="['', 'hidden sm:table-cell', 'hidden md:table-cell', 'hidden lg:table-cell', '', 'text-right']" [rows]="7"></tbody>
+        } @else {
         <tbody>
           @for (e of result()?.items ?? []; track e.id) {
             <tr>
@@ -95,9 +102,7 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
           } @empty {
             <tr>
               <td colspan="6" class="!py-10 text-center text-ink-500">
-                @if (loading()) {
-                  Chargement…
-                } @else if (error()) {
+                @if (error()) {
                   Liste indisponible.
                 } @else if (filtered()) {
                   Aucune participation ne correspond à ces filtres.
@@ -109,6 +114,7 @@ const STATUS_BADGES: Record<AdminContestEntryStatus, string> = { ACTIVE: 'badge-
             </tr>
           }
         </tbody>
+        }
       </table>
     </div>
     <app-pager [page]="page()" [size]="pageSize" [total]="result()?.totalItems ?? 0" (pageChange)="page.set($event); load()" />

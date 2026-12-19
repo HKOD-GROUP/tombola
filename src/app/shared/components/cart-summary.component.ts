@@ -83,12 +83,34 @@ import { VisualComponent } from './visual.component';
       <!-- Rappel du jeu concours : masqué si désactivé ou sans participation -->
       <app-contest-entries-note class="mt-4" [count]="q.contestEntries" />
     } @else if (cart.quoteLoading()) {
-      <div class="space-y-3" aria-hidden="true">
-        <div class="h-4 w-full animate-pulse bg-ink-100"></div>
-        <div class="h-4 w-full animate-pulse bg-ink-100"></div>
-        <div class="h-6 w-full animate-pulse bg-ink-100"></div>
+      <div aria-busy="true">
+        <div aria-hidden="true">
+          @if (lines()) {
+            <div class="mb-5 divide-y divide-line border-b border-line">
+              @for (line of cart.lines(); track line.sku) {
+                <div class="flex gap-4 py-4 first:pt-0">
+                  <div class="skeleton aspect-[3/4] w-16 shrink-0"></div>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex h-5 items-center"><span class="skeleton h-3.5 w-3/4"></span></div>
+                    <div class="mt-0.5 flex h-5 items-center"><span class="skeleton h-3 w-1/2"></span></div>
+                    <div class="mt-0.5 flex h-5 items-center"><span class="skeleton h-3 w-20"></span></div>
+                  </div>
+                  <div class="flex h-5 shrink-0 items-center"><span class="skeleton h-3.5 w-14"></span></div>
+                </div>
+              }
+            </div>
+          }
+          <div class="space-y-2.5">
+            <div class="flex h-5 items-center justify-between gap-4"><span class="skeleton h-3.5 w-20"></span><span class="skeleton h-3.5 w-16"></span></div>
+            <div class="flex h-5 items-center justify-between gap-4"><span class="skeleton h-3.5 w-24"></span><span class="skeleton h-3.5 w-14"></span></div>
+            <div class="flex h-[41px] items-end justify-between gap-4 border-t border-line pt-4"><span class="skeleton h-5 w-16"></span><span class="skeleton h-5 w-20"></span></div>
+          </div>
+          @if (site.text('cart.engagement.text')) {
+            <div class="skeleton mt-5 h-16 w-full"></div>
+          }
+        </div>
+        <p class="sr-only" role="status">Calcul du total…</p>
       </div>
-      <p class="sr-only" role="status">Calcul du total…</p>
     } @else if (cart.quoteError()) {
       <p class="text-sm text-ink-600">{{ cart.quoteError() }}</p>
     }

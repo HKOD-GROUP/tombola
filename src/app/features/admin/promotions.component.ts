@@ -7,6 +7,7 @@ import { AdminApiService } from '../../core/services/admin-api.service';
 import { formatDateTimeShort, formatEuros, isoToParisLocalInput, parisLocalInputToIso } from '../../core/utils/format';
 import { adminError, centsToEurosInput, eurosToCents, eurosValidator, integerValidator } from './admin-ui';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { TableSkeletonComponent } from './table-skeleton.component';
 import { FieldErrorComponent } from './field-error.component';
 
 /** Valeur selon le type : pourcentage entier de 1 à 100, ou montant en euros strictement positif. */
@@ -39,7 +40,7 @@ interface PromoState {
 @Component({
   selector: 'app-admin-promotions',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent, TableSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -126,7 +127,10 @@ interface PromoState {
       </form>
     }
 
-    <div data-tour="promos-table" class="card overflow-x-auto">
+    <div data-tour="promos-table" class="card overflow-x-auto" [class.opacity-60]="loading() && promotions().length" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="sr-only" role="status">Chargement…</p>
+      }
       <table class="table-admin">
         <thead>
           <tr>
@@ -138,6 +142,9 @@ interface PromoState {
             <th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
+        @if (loading() && !promotions().length) {
+          <tbody adminTableSkeleton [cols]="['', 'text-right', 'hidden md:table-cell', 'hidden text-right sm:table-cell', '', 'text-right']" [rows]="6"></tbody>
+        } @else {
         <tbody>
           @for (p of promotions(); track p.id) {
             @let st = state(p);
@@ -169,9 +176,7 @@ interface PromoState {
           } @empty {
             <tr>
               <td colspan="6" class="!py-10 text-center text-ink-500">
-                @if (loading()) {
-                  Chargement…
-                } @else if (loadFailed()) {
+                @if (loadFailed()) {
                   Liste indisponible. <button type="button" class="ml-1 underline" (click)="load()">Réessayer</button>
                 } @else {
                   Aucun code promo pour le moment.
@@ -180,6 +185,7 @@ interface PromoState {
             </tr>
           }
         </tbody>
+        }
       </table>
     </div>
 

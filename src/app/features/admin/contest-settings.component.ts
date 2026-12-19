@@ -11,6 +11,7 @@ import { adminError, centsToEurosInput, eurosToCents, eurosValidator } from './a
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { FieldErrorComponent } from './field-error.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
+import { FormSkeletonComponent } from './form-skeleton.component';
 
 const INVALID_FORM = 'Le concours n’a pas été enregistré : corrigez les champs signalés en rouge.';
 
@@ -41,7 +42,7 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
 @Component({
   selector: 'app-admin-contest-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent, MarkdownComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent, MarkdownComponent, FormSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (loadError()) {
@@ -50,8 +51,18 @@ const datesValidator: ValidatorFn = (group: AbstractControl): ValidationErrors |
         <button type="button" class="btn-secondary btn-sm" (click)="load()">Réessayer</button>
       </div>
     } @else if (loading()) {
-      <div class="card h-64 animate-pulse !bg-ink-200" aria-hidden="true"></div>
-      <p class="sr-only" role="status">Chargement du concours…</p>
+      <div aria-busy="true">
+        <p class="sr-only" role="status">Chargement…</p>
+        <div class="mb-5 grid grid-cols-3 gap-3" aria-hidden="true">
+          @for (i of [0, 1, 2]; track i) {
+            <div class="card p-4">
+              <div class="py-0.5"><div class="skeleton h-3 w-24 max-w-full"></div></div>
+              <div class="mt-1 py-1"><div class="skeleton h-5 w-12"></div></div>
+            </div>
+          }
+        </div>
+        <app-admin-form-skeleton [sections]="[1, 4, 3, 2, 4]" />
+      </div>
     } @else {
       @if (contest(); as c) {
         <dl data-tour="contest-stats" class="mb-5 grid grid-cols-3 gap-3">

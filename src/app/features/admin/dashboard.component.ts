@@ -29,7 +29,7 @@ import { DailyChartComponent } from './daily-chart.component';
     }
 
     @if (stats(); as s) {
-      <div data-tour="dash-kpis" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div data-tour="dash-kpis" class="grid grid-cols-2 gap-3 transition-opacity lg:grid-cols-4" [class.opacity-60]="loading()">
         <div class="card p-4">
           <p class="text-xs text-ink-500">Chiffre d’affaires</p>
           <p class="text-2xl font-medium tabular-nums">{{ euros(s.revenueCents) }}</p>
@@ -99,12 +99,48 @@ import { DailyChartComponent } from './daily-chart.component';
         </section>
       </div>
     } @else if (loading()) {
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-hidden="true">
-        @for (i of [0, 1, 2, 3]; track i) {
-          <div class="card h-24 animate-pulse !bg-ink-200"></div>
-        }
+      <div aria-busy="true">
+        <p class="sr-only" role="status">Chargement…</p>
+        <div aria-hidden="true">
+          <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            @for (i of [0, 1, 2, 3]; track i) {
+              <div class="card p-4">
+                <div class="py-0.5"><div class="skeleton h-3 w-24 max-w-full"></div></div>
+                <div class="flex h-7 items-center"><div class="skeleton h-6 max-w-full" [style.width.px]="96 + i * 10"></div></div>
+                <div class="py-0.5"><div class="skeleton h-3 max-w-full" [style.width.px]="150 - i * 12"></div></div>
+              </div>
+            }
+          </div>
+          <div class="mt-5 grid gap-5 xl:grid-cols-[1fr_360px]">
+            <div class="card p-5">
+              <div class="mb-3 flex h-9 items-center"><div class="skeleton h-5 w-52 max-w-full"></div></div>
+              <!-- Même proportion que le graphique (720 × 230) : barres posées sur l'axe. -->
+              <div class="flex aspect-[720/230] w-full items-end gap-[1.5%] pb-[4%] pl-[8%]">
+                @for (b of chartBars; track $index) {
+                  <div class="skeleton flex-1" [style.height.%]="b"></div>
+                }
+              </div>
+            </div>
+            <div class="card p-5">
+              <div class="mb-3 flex items-center justify-between gap-3">
+                <div class="skeleton h-5 w-24"></div>
+                <div class="skeleton h-3 w-20"></div>
+              </div>
+              <div class="divide-y divide-line">
+                @for (i of [0, 1, 2, 3, 4]; track i) {
+                  <div class="flex items-center justify-between gap-3 py-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="py-0.5"><div class="skeleton h-4 max-w-full" [style.width.px]="150 + (i % 3) * 24"></div></div>
+                      <div class="py-0.5"><div class="skeleton h-3 w-20"></div></div>
+                    </div>
+                    <div class="skeleton h-5 w-16 shrink-0"></div>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <p class="sr-only" role="status">Chargement des statistiques…</p>
     }
   `,
 })
@@ -112,6 +148,8 @@ export class AdminDashboardComponent {
   private readonly api = inject(AdminApiService);
   readonly icRefresh = RefreshCw;
   readonly lowStockShown = 8;
+  /** Hauteurs (en %) des barres du squelette de la courbe. */
+  readonly chartBars = [35, 55, 42, 70, 48, 62, 85, 58, 40, 66, 78, 52, 60, 45];
   readonly stats = signal<AdminStats | null>(null);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);

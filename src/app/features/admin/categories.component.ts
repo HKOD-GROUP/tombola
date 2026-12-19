@@ -7,12 +7,13 @@ import { AdminCategory, AdminCategoryInput } from '../../core/models/esper.model
 import { AdminApiService } from '../../core/services/admin-api.service';
 import { SLUG_PATTERN, adminError } from './admin-ui';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
+import { TableSkeletonComponent } from './table-skeleton.component';
 import { FieldErrorComponent } from './field-error.component';
 
 @Component({
   selector: 'app-admin-categories',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent, TableSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -61,7 +62,10 @@ import { FieldErrorComponent } from './field-error.component';
       </form>
     }
 
-    <div data-tour="categories-table" class="card overflow-x-auto">
+    <div data-tour="categories-table" class="card overflow-x-auto" [class.opacity-60]="loading() && categories().length" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="sr-only" role="status">Chargement…</p>
+      }
       <table class="table-admin">
         <thead>
           <tr>
@@ -72,6 +76,9 @@ import { FieldErrorComponent } from './field-error.component';
             <th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
+        @if (loading() && !categories().length) {
+          <tbody adminTableSkeleton [cols]="['w-24', '', 'hidden text-right sm:table-cell', 'hidden sm:table-cell', 'text-right']" [rows]="6"></tbody>
+        } @else {
         <tbody>
           @for (c of categories(); track c.id; let i = $index; let first = $first; let last = $last) {
             <tr>
@@ -104,9 +111,7 @@ import { FieldErrorComponent } from './field-error.component';
           } @empty {
             <tr>
               <td colspan="5" class="!py-10 text-center text-ink-500">
-                @if (loading()) {
-                  Chargement…
-                } @else if (loadFailed()) {
+                @if (loadFailed()) {
                   Liste indisponible. <button type="button" class="ml-1 underline" (click)="load()">Réessayer</button>
                 } @else {
                   Aucune catégorie. Créez-en une pour pouvoir ajouter des produits.
@@ -115,6 +120,7 @@ import { FieldErrorComponent } from './field-error.component';
             </tr>
           }
         </tbody>
+        }
       </table>
     </div>
     @if (categories().length) {

@@ -4,6 +4,7 @@ import {
   Component,
   ElementRef,
   HostListener,
+  computed,
   effect,
   inject,
   input,
@@ -92,7 +93,14 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), [tabi
 
           @for (u of universes; track u.universe) {
             <div role="tabpanel" [id]="'univers-' + u.slug" [attr.aria-labelledby]="'onglet-' + u.slug" [hidden]="active() !== u.universe">
-              <ul class="py-5">
+              <ul class="py-5" [attr.aria-busy]="navigationLoading()">
+                @if (navigationLoading()) {
+                  <!-- Catégories pas encore reçues : lignes fantômes à la hauteur des liens -->
+                  @for (w of ['w-32', 'w-40', 'w-28', 'w-36']; track w) {
+                    <li class="flex h-12 items-center" aria-hidden="true"><span class="skeleton h-5" [class]="w"></span></li>
+                  }
+                  <li class="sr-only" role="status">Chargement…</li>
+                }
                 @for (category of catalog.categoriesOf(u.universe); track category.slug) {
                   <li>
                     <a [routerLink]="['/', u.slug, category.slug]" class="block py-2.5 text-xl font-light text-ink no-underline hover:text-esper">
@@ -141,6 +149,8 @@ export class NavDrawerComponent {
   readonly closed = output<void>();
 
   readonly catalog = inject(CatalogService);
+  /** Navigation du catalogue pas encore reçue. */
+  readonly navigationLoading = computed(() => this.catalog.navigation() === null && !this.catalog.navigationError());
   readonly shop = inject(ShopService);
   private readonly document = inject(DOCUMENT);
   private readonly isBrowser = injectIsBrowser();

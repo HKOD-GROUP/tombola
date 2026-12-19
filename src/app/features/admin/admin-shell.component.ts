@@ -131,6 +131,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
     .admin textarea.input { min-height: 96px; }
     .admin input[type='color'].input { padding: 3px; }
     .admin .table-admin td { vertical-align: middle; }
+    /* Squelettes : un ton plus soutenu que sur le site public, pour rester lisibles sur les cartes blanches posées sur fond gris. */
+    .admin .skeleton { background-color: #E9E9E6; }
     @media (min-width: 640px) {
       /* 16 px conservés sur mobile : en dessous, iOS zoome à la saisie. */
       .admin .input { min-height: 40px; font-size: 14px; line-height: 22px; }
@@ -300,6 +302,8 @@ const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1
                           <span aria-hidden="true">{{ count > 99 ? '99+' : count }}</span>
                           <span class="sr-only">{{ count }} {{ item.badgeLabel }}</span>
                         </span>
+                      } @else if (item.badge && statsPending()) {
+                        <span class="skeleton h-[22px] w-[22px] shrink-0 !rounded-full" aria-hidden="true"></span>
                       }
                     </a>
                   </li>
@@ -361,6 +365,8 @@ export class AdminShellComponent {
   readonly open = signal(false);
   /** Compteurs des pastilles ; `null` tant que (ou si) les statistiques ne sont pas disponibles. */
   private readonly stats = signal<AdminStats | null>(null);
+  /** Vrai tant que les compteurs sont demandés : une pastille squelette tient leur place. */
+  readonly statsPending = signal(true);
 
   readonly url = toSignal(
     this.router.events.pipe(
@@ -479,7 +485,13 @@ export class AdminShellComponent {
     this.api
       .stats()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (stats) => this.stats.set(stats), error: () => undefined });
+      .subscribe({
+        next: (stats) => {
+          this.stats.set(stats);
+          this.statsPending.set(false);
+        },
+        error: () => this.statsPending.set(false),
+      });
   }
 
 }

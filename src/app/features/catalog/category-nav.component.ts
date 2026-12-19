@@ -15,7 +15,16 @@ import { CatalogService } from '../../core/services/catalog.service';
   imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (categories().length) {
+    @if (loading()) {
+      <div aria-busy="true">
+        <div class="flex gap-7 sm:gap-x-9" aria-hidden="true">
+          @for (w of ['w-16', 'w-20', 'w-14', 'w-24']; track w) {
+            <span class="flex h-[29px] shrink-0 items-center"><span class="skeleton h-3" [class]="w"></span></span>
+          }
+        </div>
+        <p class="sr-only" role="status">Chargement…</p>
+      </div>
+    } @else if (categories().length) {
       <nav [attr.aria-label]="'Catégories ' + universe().label">
         <ul class="-mx-5 flex gap-7 overflow-x-auto px-5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:gap-x-9 sm:gap-y-3 sm:px-0 [&::-webkit-scrollbar]:hidden">
           <li class="shrink-0">
@@ -70,6 +79,9 @@ export class CategoryNavComponent {
   readonly active = input<string | null>(null);
 
   private readonly catalog = inject(CatalogService);
+
+  /** Navigation pas encore reçue (navigation interne avant la réponse de l'API). */
+  readonly loading = computed(() => this.catalog.navigation() === null && !this.catalog.navigationError());
 
   readonly categories = computed(() => {
     this.catalog.navigation();

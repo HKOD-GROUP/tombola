@@ -9,6 +9,7 @@ import { CatalogService } from '../../core/services/catalog.service';
 import { injectSsrStatusSetter } from '../../core/tokens/platform.tokens';
 import { plural } from '../../core/utils/format';
 import { ProductCardComponent } from '../../shared/components/product-card.component';
+import { ProductGridSkeletonComponent } from '../../shared/components/product-grid-skeleton.component';
 
 const PAGE_SIZE = 24;
 
@@ -43,13 +44,16 @@ function csv(value: string | null): string[] {
 @Component({
   selector: 'app-product-listing',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, ProductCardComponent],
+  imports: [RouterLink, LucideAngularModule, ProductCardComponent, ProductGridSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section [attr.aria-label]="label()" [attr.aria-busy]="loading()">
       <!-- Barre d'outils -->
       <div class="flex flex-wrap items-center gap-x-5 border-y border-line py-2">
-          @if (hasFacets()) {
+          @if (facetsLoading()) {
+            <!-- Facettes en cours de chargement : même encombrement que le bouton « Filtrer » -->
+            <span class="flex h-12 shrink-0 items-center" aria-hidden="true"><span class="skeleton h-3.5 w-[5.5rem]"></span></span>
+          } @else if (hasFacets()) {
             <button
               type="button"
               class="-ml-1 inline-flex h-12 shrink-0 items-center gap-2.5 px-1 text-xs font-medium uppercase tracking-label text-ink transition-colors duration-200 hover:text-esper"
@@ -65,10 +69,11 @@ function csv(value: string | null): string[] {
             </button>
           }
           <p class="order-last w-full pb-1 pt-2 text-xs uppercase tracking-[0.1em] text-ink-500 sm:order-none sm:w-auto sm:p-0" role="status">
-            @if (page(); as p) {
-              {{ plural(p.totalItems, 'article') }}
-            } @else if (!error()) {
-              Chargement…
+            @if (showSkeleton()) {
+              <span class="skeleton inline-block h-3 w-20 align-middle" aria-hidden="true"></span>
+              <span class="sr-only">Chargement…</span>
+            } @else if (page()) {
+              {{ plural(page()!.totalItems, 'article') }}
             }
           </p>
         <label class="ml-auto flex min-w-0 items-center gap-3 text-xs uppercase tracking-[0.1em] text-ink-500">
@@ -171,6 +176,9 @@ function csv(value: string | null): string[] {
           <p class="mt-3 font-light text-ink-600">Nous n’avons pas pu charger les articles. Merci de réessayer dans un instant.</p>
           <button type="button" class="btn-secondary mt-8" (click)="retry()">Réessayer</button>
         </div>
+      } @else if (showSkeleton()) {
+        <!-- Premier chargement, ou rechargement d'une liste vide : grille fantôme -->
+        <app-product-grid-skeleton class="pt-8 sm:pt-10 lg:gap-y-14" [count]="8" />
       } @else if (page()) {
         @let p = page()!;
         @if (p.items.length) {
@@ -211,16 +219,6 @@ function csv(value: string | null): string[] {
             }
           </div>
         }
-      } @else {
-        <ul class="grid grid-cols-2 gap-x-4 gap-y-10 pt-8 sm:gap-x-6 sm:pt-10 lg:grid-cols-4 lg:gap-x-8 lg:gap-y-14" aria-hidden="true">
-          @for (i of skeleton; track i) {
-            <li>
-              <div class="aspect-[3/4] animate-pulse bg-mist"></div>
-              <div class="mt-4 h-3 w-2/3 bg-ink-100"></div>
-              <div class="mt-2 h-3 w-1/4 bg-ink-100"></div>
-            </li>
-          }
-        </ul>
       }
     </section>
   `,
@@ -247,7 +245,6 @@ export class ProductListingComponent {
   readonly icClose = X;
   readonly plural = plural;
   readonly sortOptions = SORT_OPTIONS;
-  readonly skeleton = [0, 1, 2, 3, 4, 5, 6, 7];
   readonly clearParams: Params = { taille: null, couleur: null, page: null };
 
   private readonly params = toSignal(this.route.queryParamMap, { initialValue: this.route.snapshot.queryParamMap });
@@ -278,6 +275,13 @@ export class ProductListingComponent {
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly facets = signal<ProductFacets | null>(null);
+  readonly facetsLoading = signal(false);
+
+  /**
+   * Grille fantôme : aucun résultat encore reçu, ou rechargement d'une liste
+   * vide. Une liste déjà affichée reste en place, atténuée, pendant son rechargement.
+   */
+  readonly showSkeleton = computed(() => !this.error() && (this.page() === null || (this.loading() && this.page()!.items.length === 0)));
 
   readonly facetSizes = computed(() => this.facets()?.sizes ?? []);
   readonly facetColors = computed<ColorSwatch[]>(() => this.facets()?.colors ?? []);
@@ -315,12 +319,16 @@ export class ProductListingComponent {
     toObservable(computed(() => (this.filters() ? `${this.universe() ?? ''}|${this.category() ?? ''}` : null)))
       .pipe(
         distinctUntilChanged(),
+        tap((scope) => this.facetsLoading.set(scope !== null)),
         switchMap((scope) =>
           scope === null ? of(null) : this.catalog.facets(this.universe(), this.category()).pipe(catchError(() => of(null))),
         ),
         takeUntilDestroyed(),
       )
-      .subscribe((facets) => this.facets.set(facets));
+      .subscribe((facets) => {
+        this.facets.set(facets);
+        this.facetsLoading.set(false);
+      });
   }
 
   isSize(size: string): boolean {

@@ -37,12 +37,19 @@ function excerpt(markdown: string, max = 155): string {
   imports: [RouterLink, MarkdownComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="container-page pb-20 pt-14 sm:pb-28 sm:pt-24">
+    <article class="container-page pb-20 pt-14 sm:pb-28 sm:pt-24" [attr.aria-busy]="!loaded()">
       <header class="max-w-prose border-b border-ink pb-8">
         <p class="eyebrow !text-esper">Informations</p>
-        <h1 class="mt-4 text-3xl font-normal sm:text-5xl">{{ page()?.title || fallbackTitle }}</h1>
+        @if (free && !loaded()) {
+          <!-- Page libre : le titre vient de l'API -->
+          <div class="mt-4 flex h-9 items-center sm:h-12" aria-hidden="true"><span class="skeleton h-7 w-2/3 sm:h-9"></span></div>
+        } @else {
+          <h1 class="mt-4 text-3xl font-normal sm:text-5xl">{{ page()?.title || fallbackTitle }}</h1>
+        }
         @if (updatedAt(); as date) {
           <p class="mt-4 text-sm font-light text-ink-500">Mise à jour le {{ date }}</p>
+        } @else if (!loaded()) {
+          <div class="mt-4 flex h-5 items-center" aria-hidden="true"><span class="skeleton h-3 w-48"></span></div>
         }
       </header>
 
@@ -61,11 +68,23 @@ function excerpt(markdown: string, max = 155): string {
           <a routerLink="/contact" class="btn-secondary mt-8">Nous contacter</a>
         </div>
       } @else {
-        <div class="mt-10 max-w-prose space-y-4 sm:mt-12" aria-hidden="true">
-          <div class="h-4 w-11/12 bg-ink-100"></div>
-          <div class="h-4 w-full bg-ink-100"></div>
-          <div class="h-4 w-9/12 bg-ink-100"></div>
+        <div class="mt-10 max-w-prose sm:mt-12" aria-hidden="true">
+          <div class="skeleton-title mb-6 w-1/2"></div>
+          <div class="space-y-3">
+            <div class="skeleton-text w-11/12"></div>
+            <div class="skeleton-text w-full"></div>
+            <div class="skeleton-text w-10/12"></div>
+            <div class="skeleton-text w-full"></div>
+            <div class="skeleton-text w-7/12"></div>
+          </div>
+          <div class="mt-8 space-y-3">
+            <div class="skeleton-text w-full"></div>
+            <div class="skeleton-text w-11/12"></div>
+            <div class="skeleton-text w-full"></div>
+            <div class="skeleton-text w-1/2"></div>
+          </div>
         </div>
+        <p class="sr-only" role="status">Chargement…</p>
       }
     </article>
   `,

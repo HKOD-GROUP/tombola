@@ -276,7 +276,7 @@ export class TourService {
   /** L'écran affiche encore un état de chargement (squelette ou « Chargement… »). */
   private screenLoading(): boolean {
     const main = this.document.querySelector('main');
-    return !!main && (!!main.querySelector('.animate-pulse') || /Chargement/.test(main.textContent ?? ''));
+    return !!main && (!!main.querySelector('.skeleton, [aria-busy="true"]') || /Chargement/.test(main.textContent ?? ''));
   }
 
   private cleanup(module: TourModule): void {

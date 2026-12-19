@@ -42,8 +42,17 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
           <button type="button" class="btn-secondary btn-sm" (click)="loadContest()">Réessayer</button>
         </div>
       } @else if (!contest()) {
-        <div class="h-16 animate-pulse bg-ink-200" aria-hidden="true"></div>
-        <p class="sr-only" role="status">Chargement de l’état du concours…</p>
+        <div aria-busy="true">
+          <p class="sr-only" role="status">Chargement…</p>
+          <div class="flex flex-wrap items-center justify-between gap-4" aria-hidden="true">
+            <div class="min-w-0 flex-1 basis-64">
+              <div class="skeleton h-5 w-16"></div>
+              <div class="mt-2 flex h-5 items-center"><div class="skeleton h-3.5 w-80 max-w-full"></div></div>
+              <div class="mt-1 flex h-4 items-center"><div class="skeleton h-3 w-96 max-w-full"></div></div>
+            </div>
+            <div class="skeleton h-9 w-48"></div>
+          </div>
+        </div>
       } @else {
         @let c = contest()!;
         <div class="flex flex-wrap items-center justify-between gap-4">
@@ -88,8 +97,29 @@ async function sha256Hex(blob: Blob): Promise<string | null> {
       </p>
 
       @if (loading() && !exports().length) {
-        <div class="card h-32 animate-pulse !bg-ink-200" aria-hidden="true"></div>
-        <p class="sr-only" role="status">Chargement des exports…</p>
+        <div aria-busy="true">
+          <p class="sr-only" role="status">Chargement…</p>
+          <div class="space-y-3" aria-hidden="true">
+            @for (i of [0, 1]; track i) {
+              <div class="card p-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                  <div class="min-w-0 space-y-2 py-0.5">
+                    <div class="skeleton h-4 w-56 max-w-full"></div>
+                    <div class="skeleton h-3 w-72 max-w-full"></div>
+                  </div>
+                  <div class="skeleton h-9 w-36"></div>
+                </div>
+                <div class="mt-3 border-t border-line pt-3">
+                  <div class="skeleton h-3 w-28"></div>
+                  <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <div class="skeleton h-4 w-[420px] max-w-full"></div>
+                    <div class="skeleton h-9 w-24"></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
       } @else if (loadFailed() && !exports().length) {
         <div class="card px-5 py-10 text-center text-sm text-ink-500">
           Liste indisponible. <button type="button" class="ml-1 underline" (click)="loadExports()">Réessayer</button>

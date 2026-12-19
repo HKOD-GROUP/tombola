@@ -8,6 +8,7 @@ import { SiteContentService } from '../../core/services/site-content.service';
 import { SiteLinkDirective } from '../../shared/components/site-link.directive';
 import { BrandMarkComponent } from '../../shared/components/brand-mark.component';
 import { ProductCardComponent } from '../../shared/components/product-card.component';
+import { ProductGridSkeletonComponent } from '../../shared/components/product-grid-skeleton.component';
 import { VisualComponent } from '../../shared/components/visual.component';
 
 /**
@@ -18,7 +19,7 @@ import { VisualComponent } from '../../shared/components/visual.component';
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [RouterLink, VisualComponent, ProductCardComponent, BrandMarkComponent, SiteLinkDirective],
+  imports: [RouterLink, VisualComponent, ProductCardComponent, ProductGridSkeletonComponent, BrandMarkComponent, SiteLinkDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './home.component.html',
 })
@@ -30,6 +31,8 @@ export class HomeComponent {
 
   readonly shop = this.shopService.view;
   readonly featured = signal<ProductCard[]>([]);
+  /** `true` dès que la sélection a répondu (même vide) : avant, la section montre une grille fantôme. */
+  readonly featuredLoaded = signal(false);
 
   /** Avec un vrai visuel, le texte passe en blanc sur un voile ; sinon il reste sombre sur le bloc neutre. */
   readonly hasHeroImage = computed(() => !!this.shop().heroImageUrl);
@@ -47,6 +50,9 @@ export class HomeComponent {
 
   constructor() {
     this.shopService.load().subscribe();
-    this.catalog.featured(8).subscribe((products) => this.featured.set(products));
+    this.catalog.featured(8).subscribe((products) => {
+      this.featured.set(products);
+      this.featuredLoaded.set(true);
+    });
   }
 }

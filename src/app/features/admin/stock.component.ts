@@ -7,12 +7,13 @@ import { Subscription } from 'rxjs';
 import { AdminStockItem } from '../../core/models/esper.models';
 import { AdminApiService } from '../../core/services/admin-api.service';
 import { adminError } from './admin-ui';
+import { TableSkeletonComponent } from './table-skeleton.component';
 
 /** Stock par variante, modifiable en ligne (une requête par variante enregistrée). */
 @Component({
   selector: 'app-admin-stock',
   standalone: true,
-  imports: [FormsModule, RouterLink, LucideAngularModule],
+  imports: [FormsModule, RouterLink, LucideAngularModule, TableSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -44,7 +45,10 @@ import { adminError } from './admin-ui';
       <p class="alert-error mb-4" role="alert">{{ error() }}</p>
     }
 
-    <div data-tour="stock-table" class="card overflow-x-auto" [class.opacity-60]="loading() && items().length">
+    <div data-tour="stock-table" class="card overflow-x-auto" [class.opacity-60]="loading() && items().length" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="sr-only" role="status">Chargement…</p>
+      }
       <table class="table-admin">
         <thead>
           <tr>
@@ -54,6 +58,9 @@ import { adminError } from './admin-ui';
             <th>Disponible</th>
           </tr>
         </thead>
+        @if (loading() && !items().length) {
+          <tbody adminTableSkeleton [cols]="['', 'hidden md:table-cell', 'hidden text-right sm:table-cell', '']" [rows]="7"></tbody>
+        } @else {
         <tbody>
           @for (s of visible(); track s.sku) {
             <tr>
@@ -84,9 +91,7 @@ import { adminError } from './admin-ui';
           } @empty {
             <tr>
               <td colspan="4" class="!py-10 text-center text-ink-500">
-                @if (loading()) {
-                  Chargement…
-                } @else if (loadFailed()) {
+                @if (loadFailed()) {
                   Stock indisponible. <button type="button" class="ml-1 underline" (click)="load()">Réessayer</button>
                 } @else if (q().trim()) {
                   Aucune variante ne correspond à « {{ q().trim() }} ».
@@ -99,6 +104,7 @@ import { adminError } from './admin-ui';
             </tr>
           }
         </tbody>
+        }
       </table>
     </div>
     @if (items().length) {

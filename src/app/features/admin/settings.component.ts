@@ -9,13 +9,14 @@ import { adminError, centsToEurosInput, eurosToCents, eurosValidator, integerVal
 import { FieldErrorComponent } from './field-error.component';
 import { ImageFieldComponent } from './image-field.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
+import { FormSkeletonComponent } from './form-skeleton.component';
 
 const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez les champs signalés en rouge.';
 
 @Component({
   selector: 'app-admin-settings',
   standalone: true,
-  imports: [ReactiveFormsModule, FieldErrorComponent, ImageFieldComponent],
+  imports: [ReactiveFormsModule, FieldErrorComponent, ImageFieldComponent, FormSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="mb-1">Réglages</h1>
@@ -27,8 +28,10 @@ const INVALID_FORM = 'Les réglages n’ont pas été enregistrés : corrigez le
         <button type="button" class="btn-secondary btn-sm" (click)="load()">Réessayer</button>
       </div>
     } @else if (loading()) {
-      <div class="card h-64 animate-pulse !bg-ink-200" aria-hidden="true"></div>
-      <p class="sr-only" role="status">Chargement des réglages…</p>
+      <div aria-busy="true">
+        <p class="sr-only" role="status">Chargement…</p>
+        <app-admin-form-skeleton [sections]="[3, 4, 2, 4, 3, 2]" />
+      </div>
     } @else {
       <form [formGroup]="form" (ngSubmit)="save()" class="space-y-5" novalidate>
         <section data-tour="settings-shop" class="card grid gap-4 p-5 sm:grid-cols-2">

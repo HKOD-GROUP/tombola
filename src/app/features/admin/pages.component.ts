@@ -12,6 +12,7 @@ import { SLUG_PATTERN, adminError, slugify } from './admin-ui';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { FieldErrorComponent } from './field-error.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
+import { FormSkeletonComponent } from './form-skeleton.component';
 
 /**
  * Pages de contenu : pages du site (Notre histoire, CGV, CGU, FAQ… à adresse fixe) et pages libres
@@ -21,7 +22,7 @@ import { HasUnsavedChanges } from './unsaved-changes.guard';
 @Component({
   selector: 'app-admin-pages',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideAngularModule, MarkdownComponent, FieldErrorComponent, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, LucideAngularModule, MarkdownComponent, FieldErrorComponent, ConfirmDialogComponent, FormSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -40,8 +41,21 @@ import { HasUnsavedChanges } from './unsaved-changes.guard';
         <button type="button" class="btn-secondary btn-sm" (click)="load()">Réessayer</button>
       </div>
     } @else if (loading()) {
-      <div class="card h-64 animate-pulse !bg-ink-200" aria-hidden="true"></div>
-      <p class="sr-only" role="status">Chargement des pages…</p>
+      <div class="grid gap-5 lg:grid-cols-[220px_1fr]" aria-busy="true">
+        <p class="sr-only" role="status">Chargement…</p>
+        <div class="card flex gap-1 overflow-hidden p-2 lg:flex-col lg:self-start" aria-hidden="true">
+          @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+            <div class="flex h-9 shrink-0 items-center px-3"><div class="skeleton h-4" [style.width.px]="70 + ((i * 3) % 4) * 22"></div></div>
+          }
+        </div>
+        <div class="min-w-0 space-y-4" aria-hidden="true">
+          <app-admin-form-skeleton [sections]="[2]" [columns]="1" />
+          <div class="card p-5">
+            <div class="skeleton mb-1.5 h-4 w-32"></div>
+            <div class="skeleton h-72 w-full"></div>
+          </div>
+        </div>
+      </div>
     } @else if (!pages().length && !creating()) {
       <p class="card px-4 py-10 text-center text-sm text-ink-500">Aucune page de contenu n’est disponible.</p>
     } @else {

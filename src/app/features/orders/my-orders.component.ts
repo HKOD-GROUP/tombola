@@ -32,11 +32,42 @@ interface StatusBadge {
 
         @switch (state()) {
           @case ('loading') {
-            <div class="mt-10 space-y-4" aria-hidden="true">
-              <div class="h-36 animate-pulse bg-ink-100"></div>
-              <div class="h-36 animate-pulse bg-ink-100"></div>
+            <div aria-busy="true">
+              <div aria-hidden="true">
+                <div class="mt-4 flex h-6 items-center"><span class="skeleton h-3.5 w-80 max-w-full"></span></div>
+                <div class="mt-10 space-y-8">
+                  @for (i of [0, 1]; track i) {
+                    <div class="border border-line">
+                      <div class="flex items-start justify-between gap-6 border-b border-line bg-ink-50 px-5 py-4 sm:px-7">
+                        <div>
+                          <div class="flex h-6 items-center"><span class="skeleton h-4 w-44"></span></div>
+                          <div class="mt-0.5 flex h-5 items-center"><span class="skeleton h-3 w-36"></span></div>
+                        </div>
+                        <span class="skeleton h-6 w-24"></span>
+                      </div>
+                      <div class="px-5 py-5 sm:px-7">
+                        <div class="mb-5 flex h-5 items-center"><span class="skeleton h-3.5 w-3/4"></span></div>
+                        <div class="flex gap-4">
+                          <div class="skeleton aspect-[3/4] w-14 shrink-0"></div>
+                          <div class="min-w-0 flex-1">
+                            <div class="flex h-5 items-center"><span class="skeleton h-3.5 w-1/2"></span></div>
+                            <div class="mt-0.5 flex h-5 items-center"><span class="skeleton h-3 w-1/3"></span></div>
+                            <div class="mt-0.5 flex h-5 items-center"><span class="skeleton h-3 w-20"></span></div>
+                          </div>
+                          <div class="flex h-5 shrink-0 items-center"><span class="skeleton h-3.5 w-14"></span></div>
+                        </div>
+                        <div class="mt-4 space-y-1.5 border-t border-line pt-4">
+                          <div class="flex h-5 items-center justify-between gap-4"><span class="skeleton h-3.5 w-20"></span><span class="skeleton h-3.5 w-14"></span></div>
+                          <div class="flex h-5 items-center justify-between gap-4"><span class="skeleton h-3.5 w-20"></span><span class="skeleton h-3.5 w-14"></span></div>
+                          <div class="flex h-[30px] items-end justify-between gap-4"><span class="skeleton h-4 w-12"></span><span class="skeleton h-4 w-16"></span></div>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                </div>
+              </div>
+              <p class="sr-only" role="status">Chargement de vos commandes…</p>
             </div>
-            <p class="sr-only" role="status">Chargement de vos commandes…</p>
           }
           @case ('invalid') {
             <p class="mt-6 font-light leading-[1.75] text-ink-700">

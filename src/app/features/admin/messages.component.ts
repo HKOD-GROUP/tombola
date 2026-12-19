@@ -37,7 +37,10 @@ type Filter = 'todo' | 'done' | 'all';
       </div>
     }
 
-    <ul data-tour="messages-list" class="space-y-3" [class.opacity-60]="loading() && result()">
+    @if (loading()) {
+      <p class="sr-only" role="status">Chargement…</p>
+    }
+    <ul data-tour="messages-list" class="space-y-3" [class.opacity-60]="loading() && !!result()?.items?.length" [attr.aria-busy]="loading()">
       @for (m of result()?.items ?? []; track m.id) {
         <li data-tour="messages-item" class="card p-4 sm:p-5" [class.!border-l-2]="!m.handled" [class.!border-l-esper]="!m.handled">
           <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
@@ -66,10 +69,29 @@ type Filter = 'todo' | 'done' | 'all';
           </div>
         </li>
       } @empty {
+        @if (loading()) {
+          @for (i of [0, 1, 2, 3]; track i) {
+            <li class="card p-4 sm:p-5" aria-hidden="true">
+              <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                <div class="min-w-0">
+                  <div class="py-0.5"><div class="skeleton h-5 max-w-full" [style.width.px]="180 + i * 28"></div></div>
+                  <div class="py-0.5"><div class="skeleton h-4 w-56 max-w-full"></div></div>
+                </div>
+                <div class="skeleton h-5 w-36 shrink-0"></div>
+              </div>
+              <div class="mt-3 space-y-2 py-0.5">
+                <div class="skeleton h-4 w-full"></div>
+                <div class="skeleton h-4 w-2/3"></div>
+              </div>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <div class="skeleton h-9 w-44"></div>
+                <div class="skeleton h-9 w-44"></div>
+              </div>
+            </li>
+          }
+        } @else {
         <li class="card px-4 py-10 text-center text-sm text-ink-500">
-          @if (loading()) {
-            Chargement…
-          } @else if (error()) {
+          @if (error()) {
             Messages indisponibles.
           } @else if (filter() === 'todo') {
             Aucun message à traiter.
@@ -79,6 +101,7 @@ type Filter = 'todo' | 'done' | 'all';
             Aucun message reçu pour le moment.
           }
         </li>
+        }
       }
     </ul>
     <app-pager [page]="page()" [size]="pageSize" [total]="result()?.totalItems ?? 0" (pageChange)="page.set($event); load()" />

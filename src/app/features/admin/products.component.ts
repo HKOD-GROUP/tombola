@@ -11,11 +11,12 @@ import { formatEuros } from '../../core/utils/format';
 import { UNIVERSE_LABELS, UNIVERSE_OPTIONS, adminError } from './admin-ui';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { PagerComponent } from './pager.component';
+import { TableSkeletonComponent } from './table-skeleton.component';
 
 @Component({
   selector: 'app-admin-products',
   standalone: true,
-  imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent, ConfirmDialogComponent],
+  imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent, ConfirmDialogComponent, TableSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -69,7 +70,10 @@ import { PagerComponent } from './pager.component';
       </div>
     }
 
-    <div data-tour="products-table" class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
+    <div data-tour="products-table" class="card overflow-x-auto" [class.opacity-60]="loading() && !!result()?.items?.length" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="sr-only" role="status">Chargement…</p>
+      }
       <table class="table-admin">
         <thead>
           <tr>
@@ -82,6 +86,9 @@ import { PagerComponent } from './pager.component';
             <th><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
+        @if (loading() && !result()?.items?.length) {
+          <tbody adminTableSkeleton [cols]="['', 'hidden md:table-cell', 'hidden md:table-cell', 'text-right', 'hidden text-right sm:table-cell', 'hidden sm:table-cell', 'text-right']" [rows]="7" [thumb]="true"></tbody>
+        } @else {
         <tbody>
           @for (p of result()?.items ?? []; track p.id) {
             <tr>
@@ -131,9 +138,7 @@ import { PagerComponent } from './pager.component';
           } @empty {
             <tr>
               <td colspan="7" class="!py-10 text-center text-ink-500">
-                @if (loading()) {
-                  Chargement…
-                } @else if (error()) {
+                @if (error()) {
                   Liste indisponible.
                 } @else if (filtered()) {
                   Aucun produit ne correspond à ces filtres.
@@ -146,6 +151,7 @@ import { PagerComponent } from './pager.component';
             </tr>
           }
         </tbody>
+        }
       </table>
     </div>
     <app-pager [page]="page()" [size]="pageSize" [total]="result()?.totalItems ?? 0" (pageChange)="page.set($event); load()" />

@@ -9,6 +9,7 @@ import { MarkdownComponent } from '../../shared/components/markdown.component';
 import { adminError } from './admin-ui';
 import { ImageFieldComponent } from './image-field.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
+import { FormSkeletonComponent } from './form-skeleton.component';
 
 /** Rappels affichés en tête d'un groupe : ce qui se règle sur un autre écran. */
 const GROUP_NOTES: Record<string, { text: string; link: string; linkLabel: string }> = {
@@ -49,7 +50,7 @@ const GROUP_NOTES: Record<string, { text: string; link: string; linkLabel: strin
 @Component({
   selector: 'app-admin-appearance',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, MarkdownComponent, ImageFieldComponent],
+  imports: [RouterLink, LucideAngularModule, MarkdownComponent, ImageFieldComponent, FormSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <h1 class="mb-1">Apparence et textes</h1>
@@ -63,8 +64,15 @@ const GROUP_NOTES: Record<string, { text: string; link: string; linkLabel: strin
         <button type="button" class="btn-secondary btn-sm" (click)="load()">Réessayer</button>
       </div>
     } @else if (loading()) {
-      <div class="card h-64 animate-pulse !bg-ink-200" aria-hidden="true"></div>
-      <p class="sr-only" role="status">Chargement des textes…</p>
+      <div class="grid gap-5 lg:grid-cols-[220px_1fr]" aria-busy="true">
+        <p class="sr-only" role="status">Chargement…</p>
+        <div class="card flex gap-1 overflow-hidden p-2 lg:flex-col lg:self-start" aria-hidden="true">
+          @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+            <div class="flex h-9 shrink-0 items-center px-3"><div class="skeleton h-4" [style.width.px]="70 + ((i * 3) % 4) * 22"></div></div>
+          }
+        </div>
+        <app-admin-form-skeleton class="min-w-0" [sections]="[5]" [columns]="1" />
+      </div>
     } @else {
       <div class="grid gap-5 lg:grid-cols-[220px_1fr]">
         <nav data-tour="appearance-nav" aria-label="Rubriques" class="card flex gap-1 overflow-x-auto p-2 lg:flex-col lg:self-start lg:overflow-visible">

@@ -37,6 +37,8 @@ export class StoryComponent {
   readonly site = inject(SiteContentService);
 
   readonly page = signal<ContentPage | null>(null);
+  /** `true` dès que la page a répondu (même absente) : avant, titre et texte sont des squelettes. */
+  readonly loaded = signal(false);
   readonly fallbackTitle = STORY_FALLBACK_TITLE;
   readonly fallbackBody = STORY_FALLBACK_BODY;
 
@@ -54,7 +56,10 @@ export class StoryComponent {
     this.shopService.load().subscribe();
     inject(ContentService)
       .page('notre-histoire')
-      .subscribe((page) => this.page.set(page));
+      .subscribe((page) => {
+        this.page.set(page);
+        this.loaded.set(true);
+      });
   }
 
   /** Le titre saisi dans le back-office, sauf s'il se limite au nom de la page. */

@@ -69,8 +69,34 @@ import { ImageFieldComponent } from './image-field.component';
     }
 
     @if (loading() && !prizes().length) {
-      <div class="card h-40 animate-pulse !bg-ink-200" aria-hidden="true"></div>
-      <p class="sr-only" role="status">Chargement des lots…</p>
+      <div aria-busy="true">
+        <p class="sr-only" role="status">Chargement…</p>
+        <div class="space-y-3" aria-hidden="true">
+          @for (i of [0, 1, 2]; track i) {
+            <div class="card p-4">
+              <div class="flex items-start gap-3">
+                <div class="skeleton h-16 w-16 shrink-0"></div>
+                <div class="min-w-0 flex-1 space-y-2 py-0.5">
+                  <div class="skeleton h-3 w-28"></div>
+                  <div class="skeleton h-4 max-w-full" [style.width.px]="210 - i * 36"></div>
+                  <div class="skeleton h-3 w-3/4"></div>
+                </div>
+                <div class="flex shrink-0 gap-1">
+                  <div class="skeleton h-9 w-9"></div>
+                  <div class="skeleton h-9 w-9"></div>
+                </div>
+              </div>
+              <div class="mt-3 border-t border-line pt-3">
+                <div class="skeleton mb-1.5 h-4 w-32"></div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="skeleton h-[42px] w-44 sm:h-10"></div>
+                  <div class="skeleton h-9 w-44"></div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
     } @else if (loadFailed() && !prizes().length) {
       <div class="card px-5 py-10 text-center text-sm text-ink-500">
         Liste indisponible. <button type="button" class="ml-1 underline" (click)="load()">Réessayer</button>

@@ -232,7 +232,19 @@
     <app-brand-mark class="text-esper" variant="emblem" [size]="64" />
     <p class="eyebrow mt-10 !text-esper">Jeu concours</p>
     <h1 class="display mt-5 max-w-3xl">{{ defaultTitle }}</h1>
-    @if (loaded()) {
+    @if (!loaded()) {
+      <div class="mt-6 w-full max-w-xl" aria-busy="true">
+        <div class="space-y-3" aria-hidden="true">
+          <div class="skeleton-text mx-auto w-full"></div>
+          <div class="skeleton-text mx-auto w-2/3"></div>
+        </div>
+        <div class="mt-10 flex flex-wrap items-center justify-center gap-3" aria-hidden="true">
+          <span class="skeleton-btn"></span>
+          <span class="skeleton-btn"></span>
+        </div>
+        <p class="sr-only" role="status">Chargement…</p>
+      </div>
+    } @else {
       <p class="lead mt-6 max-w-xl">Les informations du jeu concours sont momentanément indisponibles. Merci de réessayer dans quelques instants.</p>
       <div class="mt-10 flex flex-wrap items-center justify-center gap-3">
         <button type="button" class="btn-secondary" (click)="refresh()">Réessayer</button>

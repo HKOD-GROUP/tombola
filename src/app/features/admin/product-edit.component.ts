@@ -32,6 +32,7 @@ import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { FieldErrorComponent } from './field-error.component';
 import { IMAGE_ACCEPT, imageFileError } from './image-field.component';
 import { HasUnsavedChanges } from './unsaved-changes.guard';
+import { FormSkeletonComponent } from './form-skeleton.component';
 
 const INVALID_FORM = 'Le produit n’a pas été enregistré : corrigez les champs signalés en rouge.';
 const MAX_IMAGES = 20;
@@ -86,7 +87,7 @@ const uniqueVariantsValidator: ValidatorFn = (array: AbstractControl): Validatio
 @Component({
   selector: 'app-admin-product-edit',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent],
+  imports: [ReactiveFormsModule, RouterLink, LucideAngularModule, FieldErrorComponent, ConfirmDialogComponent, FormSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './product-edit.component.html',
 })

@@ -223,6 +223,28 @@
 
   .spin { animation: esper-spin 0.9s linear infinite; }
 
+  /* ---------- Squelettes de chargement ----------
+     Un bloc neutre balayé par un reflet, aux dimensions du contenu attendu
+     (pas de saut de mise en page à l'arrivée des données). Toujours dans un
+     conteneur `aria-busy="true"` avec un libellé `sr-only` « Chargement… ».
+       <div class="skeleton h-4 w-32"></div>          ligne de texte
+       <div class="skeleton aspect-[4/5] w-full"></div> visuel
+       <div class="skeleton-text w-2/3"></div>         raccourci texte */
+  .skeleton {
+    @apply block rounded-none bg-ink-100;
+    background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.65) 50%, transparent 80%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: esper-skeleton 1.4s ease-in-out infinite;
+  }
+  .skeleton-text { @apply skeleton h-4; }
+  .skeleton-title { @apply skeleton h-7; }
+  .skeleton-btn { @apply skeleton h-12 w-40; }
+  .on-dark .skeleton { background-color: rgb(255 255 255 / 0.12); background-image: linear-gradient(100deg, transparent 20%, rgb(255 255 255 / 0.18) 50%, transparent 80%); }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton { animation: none; background-image: none; }
+  }
+
   /* Accordéons FAQ (<details>/<summary>). */
   .faq-item summary { list-style: none; }
   .faq-item summary::-webkit-details-marker { display: none; }
@@ -242,6 +264,7 @@
   }
 }
 
+@keyframes esper-skeleton { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @keyframes esper-spin {
   to { transform: rotate(360deg); }
 }

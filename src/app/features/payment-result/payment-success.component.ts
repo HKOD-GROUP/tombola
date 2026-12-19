@@ -1,6 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, afterNextRender, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Loader2, LucideAngularModule } from 'lucide-angular';
 
 import { OrderStatusResponse } from '../../core/models/esper.models';
 import { CartService } from '../../core/services/cart.service';
@@ -22,17 +21,32 @@ type State = 'polling' | 'paid' | 'pending' | 'failed' | 'error' | 'missing';
 @Component({
   selector: 'app-payment-success',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, ContestEntriesNoteComponent],
+  imports: [RouterLink, ContestEntriesNoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="container-page flex min-h-[60vh] flex-col items-center justify-center py-16 text-center sm:py-24">
       <div class="w-full max-w-xl">
         @switch (state()) {
           @case ('polling') {
-            <div role="status">
-              <span class="spin mx-auto mb-6 flex h-[26px] w-[26px] text-esper"><lucide-icon [img]="icLoader" [size]="26" [strokeWidth]="1.25" aria-hidden="true" /></span>
-              <h1 class="text-2xl font-normal sm:text-3xl">Confirmation de votre paiement…</h1>
-              <p class="mt-4 font-light text-ink-600">Cela ne prend généralement que quelques secondes. Merci de ne pas fermer cette page.</p>
+            <!-- Attente du statut : silhouette de la confirmation (emblème, titre, texte, rappel, boutons) -->
+            <div aria-busy="true">
+              <span class="skeleton mx-auto h-14 w-14" aria-hidden="true"></span>
+              <div class="mt-8 flex h-4 items-center justify-center" aria-hidden="true"><span class="skeleton h-3 w-40"></span></div>
+              <div role="status">
+                <h1 class="mt-4 text-3xl font-normal sm:text-4xl">Confirmation de votre paiement…</h1>
+                <p class="mt-5 font-light leading-[1.75] text-ink-700">Cela ne prend généralement que quelques secondes. Merci de ne pas fermer cette page.</p>
+              </div>
+              <div aria-hidden="true">
+                <div class="mt-4 space-y-3">
+                  <div class="skeleton-text mx-auto w-11/12"></div>
+                  <div class="skeleton-text mx-auto w-2/3"></div>
+                </div>
+                <div class="skeleton mx-auto mt-8 h-20 w-full max-w-md"></div>
+                <div class="mt-10 flex flex-wrap justify-center gap-3">
+                  <span class="skeleton-btn !w-52"></span>
+                  <span class="skeleton-btn !w-52"></span>
+                </div>
+              </div>
             </div>
           }
           @case ('paid') {
@@ -119,7 +133,6 @@ export class PaymentSuccessComponent {
   private readonly cart = inject(CartService);
   private readonly shopService = inject(ShopService);
 
-  readonly icLoader = Loader2;
   readonly formatEuros = formatEuros;
   readonly site = inject(SiteContentService);
   readonly slogan = () => this.shopService.view().slogan;

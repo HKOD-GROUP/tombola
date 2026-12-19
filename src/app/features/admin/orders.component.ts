@@ -10,11 +10,12 @@ import { AdminApiService, filenameFrom, saveBlob } from '../../core/services/adm
 import { formatDateTimeShort, formatEuros } from '../../core/utils/format';
 import { ORDER_STATUS_BADGES, ORDER_STATUS_LABELS, SHIPPING_LABELS, adminError } from './admin-ui';
 import { PagerComponent } from './pager.component';
+import { TableSkeletonComponent } from './table-skeleton.component';
 
 @Component({
   selector: 'app-admin-orders',
   standalone: true,
-  imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent],
+  imports: [FormsModule, RouterLink, LucideAngularModule, PagerComponent, TableSkeletonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -57,7 +58,10 @@ import { PagerComponent } from './pager.component';
       </div>
     }
 
-    <div data-tour="orders-table" class="card overflow-x-auto" [class.opacity-60]="loading() && result()">
+    <div data-tour="orders-table" class="card overflow-x-auto" [class.opacity-60]="loading() && !!result()?.items?.length" [attr.aria-busy]="loading()">
+      @if (loading()) {
+        <p class="sr-only" role="status">Chargement…</p>
+      }
       <table class="table-admin">
         <thead>
           <tr>
@@ -69,6 +73,9 @@ import { PagerComponent } from './pager.component';
             <th>Statut</th>
           </tr>
         </thead>
+        @if (loading() && !result()?.items?.length) {
+          <tbody adminTableSkeleton [cols]="['', 'hidden lg:table-cell', 'hidden sm:table-cell', 'hidden text-right md:table-cell', 'text-right', '']" [rows]="7"></tbody>
+        } @else {
         <tbody>
           @for (o of result()?.items ?? []; track o.id) {
             <tr>
@@ -96,9 +103,7 @@ import { PagerComponent } from './pager.component';
           } @empty {
             <tr>
               <td colspan="6" class="!py-10 text-center text-ink-500">
-                @if (loading()) {
-                  Chargement…
-                } @else if (error()) {
+                @if (error()) {
                   Liste indisponible.
                 } @else if (filtered()) {
                   Aucune commande ne correspond à ces filtres.
@@ -110,6 +115,7 @@ import { PagerComponent } from './pager.component';
             </tr>
           }
         </tbody>
+        }
       </table>
     </div>
     <app-pager [page]="page()" [size]="pageSize" [total]="result()?.totalItems ?? 0" (pageChange)="page.set($event); load()" />

@@ -56,19 +56,24 @@
 }
 
 <!-- 3. Sélection (featured=true) : masquée tant que le catalogue est vide -->
-@if (site.flag('home.selection.visible') && featured().length > 0) {
-  <section class="container-page pt-20 sm:pt-28" aria-labelledby="selection-titre">
+@if (site.flag('home.selection.visible') && (featured().length > 0 || !featuredLoaded())) {
+  <section class="container-page pt-20 sm:pt-28" aria-labelledby="selection-titre" [attr.aria-busy]="!featuredLoaded()">
     <div class="mb-8 flex items-end justify-between gap-6 sm:mb-10">
       <div>
         <p class="eyebrow">{{ site.text('home.selection.eyebrow') }}</p>
         <h2 id="selection-titre" class="mt-2">{{ site.text('home.selection.title') }}</h2>
       </div>
     </div>
-    <ul class="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8">
-      @for (product of featured(); track product.slug) {
-        <li><app-product-card [product]="product" /></li>
-      }
-    </ul>
+    @if (featuredLoaded()) {
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 lg:grid-cols-4 lg:gap-x-8">
+        @for (product of featured(); track product.slug) {
+          <li><app-product-card [product]="product" /></li>
+        }
+      </ul>
+    } @else {
+      <app-product-grid-skeleton [count]="4" />
+      <p class="sr-only" role="status">Chargement…</p>
+    }
   </section>
 }
 

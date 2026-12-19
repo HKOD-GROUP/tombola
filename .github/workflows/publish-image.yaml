@@ -29,11 +29,11 @@ jobs:
 
       - name: Build Docker Image
         run: |
-          docker build . -t ghcr.io/hermann93360/esper:${{ github.sha }}
+          docker build . -t ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
 
       - name: Push Docker Image
         run: |
-          docker push ghcr.io/hermann93360/esper:${{ github.sha }}
+          docker push ${{ env.DOCKER_IMAGE }}:${{ github.sha }}
           echo "Here, docker tag : ${{ github.sha }}"
   deploy:
     name: Deploy to Kubernetes

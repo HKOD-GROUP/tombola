@@ -30,7 +30,7 @@ Tant que l'API ne répond pas, les pages s'affichent avec leurs contenus par dé
 
 ## Déploiement
 
-- Image `ghcr.io/hkod-group/esper` (Dockerfile multi-stage, `--build-arg NG_CONFIG=dev|production`).
+- Image `ghcr.io/hermann93360/esper` (Dockerfile multi-stage, `--build-arg NG_CONFIG=dev|production`).
 - Helm `.helm-chart/angular-app` : `values.yaml` (prod, `espercircle.com` + `www.espercircle.com`), `values-dev.yaml` (`dev.espercircle.com`).
 - Workflows : `publish-image.yaml` (push `main` → release `esper`), `publish-image-dev.yaml` (push `dev` → release `esper-dev`), `publish-image-manually.yaml`. Secrets : `TOKEN`, `KUBECONFIG`.
 

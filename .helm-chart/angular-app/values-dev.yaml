@@ -6,7 +6,7 @@
 replicaCount: 1
 
 image:
-  repository: ghcr.io/hkod-group/esper
+  repository: ghcr.io/hermann93360/esper
   tag: "dev" # écrasé par le workflow (--set image.tag=dev-<sha>)
 
 ingress:
